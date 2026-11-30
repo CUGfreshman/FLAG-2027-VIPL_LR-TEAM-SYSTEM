@@ -139,7 +139,7 @@ try:
     cca = config["cca_models"]
     if not isinstance(cca, dict) or len(cca) != 5:
         raise ValueError("expected five CCA parameter paths")
-    params = [config["triplet_checkpoint"], config["triplet_inlp"], *cca.values()]
+    params = [config["embedding_head_checkpoint"], config["embedding_head_inlp"], *cca.values()]
     if not all(isinstance(path, str) and path for path in params):
         raise ValueError("expected nonempty string parameter paths")
 except (OSError, ValueError, KeyError, TypeError) as exc:

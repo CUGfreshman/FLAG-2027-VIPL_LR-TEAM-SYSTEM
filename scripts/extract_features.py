@@ -1,4 +1,4 @@
-"""Extract frozen six-branch encoder features for a caller-owned media manifest."""
+"""Extract frozen encoder features for a caller-owned media manifest."""
 from pathlib import Path
 import argparse,json,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))

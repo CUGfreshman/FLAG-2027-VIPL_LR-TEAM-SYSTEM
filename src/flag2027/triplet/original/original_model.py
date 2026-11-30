@@ -1,8 +1,8 @@
-"""Original symmetric-triplet model with a clean metric path from one forward.
+"""Embedding-head model with the original clean metric path.
 
 State names, initialization, dropout CE path, and default forward match the
 historical tri_symmetric300 model. The only optional intervention is whether
-the unchanged triplet objective sees pre- or post-dropout branch embeddings.
+the historical objective sees pre- or post-dropout branch embeddings.
 """
 import torch
 from torch import nn
@@ -20,6 +20,7 @@ class Forward_Block(nn.Module):
 
 
 class GatedFusion(nn.Module):
+    """Not used by the released system."""
     def __init__(self):
         super().__init__()
         self.linear_face=nn.Sequential(); self.linear_voice=nn.Sequential(); self.final_transform=nn.Sequential()
@@ -48,7 +49,7 @@ class Projection(nn.Module):
         return dropped,clean
 
 
-class TripletModel(nn.Module):
+class EmbeddingHeadModel(nn.Module):
     def __init__(self,config):
         super().__init__()
         self.face=Projection(); self.voice=Projection()
@@ -75,6 +76,7 @@ class TripletModel(nn.Module):
 
 
 def matrix_triplet_loss(face,voice,identities,margin,gender=None,negative_selection=None):
+    """Not used by the released system."""
     similarity=voice@face.T
     distance=torch.sqrt((2.-2.*similarity).clamp_min(0.))
     negative=identities[:,None].ne(identities[None,:])

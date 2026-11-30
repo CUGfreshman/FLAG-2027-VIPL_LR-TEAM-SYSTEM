@@ -41,7 +41,9 @@ class UniquePairSampler:
 
 
 def audio_prototype_triplet(face, voice, identity, margin=.2):
-    """Both anchor directions, with equal identity and identity-pair weights.
+    """Not used by the released system.
+
+    Both anchor directions, with equal identity and identity-pair weights.
 
     Audio prototype i is unit(mean(unit audio files of i)). A face anchor ranks
     its own prototype against each other identity's prototype. An audio

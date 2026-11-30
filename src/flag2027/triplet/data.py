@@ -20,7 +20,7 @@ def load_training_data(directory):
     if not rows or not all(all(key in row for key in required) for row in rows):
         raise ValueError('Missing training metadata columns')
     if not all(row['language'] == 'English' for row in rows):
-        raise ValueError('The deployed triplet is trained only on exact English rows')
+        raise ValueError('The embedding-head branch is trained only on exact English rows')
     identities = np.asarray([row['identity'] for row in rows])
     people = sorted(set(identities))
     if len(rows) != 22976 or len(people) != 198:

@@ -14,7 +14,7 @@ OUTPUTS = {
     'english_gender': 'gender/sub_score_v4_English_heard.txt',
     'bangla_gender': 'gender/sub_score_v4_Bangla_unheard.txt',
 }
-HEAD_NAMES = ('triplet', 'facenet_wespeaker', 'imagebind_wespeaker',
+BRANCH_NAMES = ('embedding_head', 'facenet_wespeaker', 'imagebind_wespeaker',
               'arcface_wespeaker', 'dinov2_imagebind_wespeaker', 'imagebind_whisper13')
 
 
@@ -77,4 +77,4 @@ def write_submission(rows, distances, output, require_all_subsets=True):
         if archive.testzip() is not None or archive.namelist() != list(OUTPUTS.values()):
             raise RuntimeError('submission archive failed verification')
     return {'files': {OUTPUTS[key]: len(group) for key, group in grouped.items()},
-            'rows': len(rows), 'crc': 'PASS', 'formula': 'sum(six_branch_distances)/6'}
+            'rows': len(rows), 'crc': 'PASS', 'formula': 'sum(branch_distances)/6'}

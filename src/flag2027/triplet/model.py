@@ -4,7 +4,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from .original.original_model import TripletModel
+from .original.original_model import EmbeddingHeadModel
 
 FACE_WIDTH = 1536
 VOICE_WIDTH = 1280
@@ -12,7 +12,7 @@ VOICE_WIDTH = 1280
 
 def make_model():
     """Retain production constructor/replacement order and RNG consumption."""
-    model = TripletModel({'use_fop': False})
+    model = EmbeddingHeadModel({'use_fop': False})
     model.face.block[0] = nn.Linear(FACE_WIDTH, 256)
     model.voice.block[0] = nn.Linear(VOICE_WIDTH, 256)
     return model

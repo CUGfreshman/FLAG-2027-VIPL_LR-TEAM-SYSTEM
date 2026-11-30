@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import numpy as np
-from .submission import HEAD_NAMES, linear_fusion
+from .submission import BRANCH_NAMES, linear_fusion
 
 FEATURE_DIMS = {
     'face_peav_final': 1024, 'face_facenet': 512, 'face_imagebind': 1024,
@@ -41,19 +41,19 @@ def score_features(features, rows, config_path, device='cpu'):
     from .triplet.model import load_projection, compose_inputs, project_inputs
     config_path = Path(config_path).resolve()
     config = json.loads(config_path.read_text(encoding='utf-8'))
-    if config['head_order'] != list(HEAD_NAMES) or config['fusion'] != 'linear_mean':
-        raise ValueError('configuration is not the fixed six-branch system')
+    if config['branch_order'] != list(BRANCH_NAMES) or config['fusion'] != 'linear_mean':
+        raise ValueError('configuration is not the fixed branch system')
     if config['weights'] != [1 / 6] * 6:
-        raise ValueError('six-branch release uses fixed equal weights')
+        raise ValueError('the released system uses fixed equal weights')
     root = config_path.parent.parent
     validate_features(features, len(rows))
     gender = np.asarray([row['subset'].endswith('_gender') and not row['subset'].endswith('_no_gender') for row in rows])
     components = np.empty((len(rows), 6), dtype=np.float64)
-    model = load_projection(root / config['triplet_checkpoint'], device=device)
+    model = load_projection(root / config['embedding_head_checkpoint'], device=device)
     face_input, voice_input = compose_inputs(features['face_peav_final'], features['face_facenet'],
                                              features['voice_peav_final'], features['voice_wespeaker'])
-    projected = project_inputs(model, face_input, voice_input, batch_size=config['triplet_batch_size'])
-    with np.load(root / config['triplet_inlp'], allow_pickle=False) as parameter:
+    projected = project_inputs(model, face_input, voice_input, batch_size=config['embedding_head_batch_size'])
+    with np.load(root / config['embedding_head_inlp'], allow_pickle=False) as parameter:
         directions = parameter['directions' if 'directions' in parameter else 'INLP3_directions'].copy()
     for flag in (False, True):
         take = np.flatnonzero(gender == flag)
@@ -72,7 +72,7 @@ def score_features(features, rows, config_path, device='cpu'):
         'dinov2_imagebind_wespeaker': (dino_imagebind, features['voice_wespeaker']),
         'imagebind_whisper13': (features['face_imagebind'], features['voice_whisper13']),
     }
-    for column, name in enumerate(HEAD_NAMES[1:], 1):
+    for column, name in enumerate(BRANCH_NAMES[1:], 1):
         face, voice = views[name]
         for flag in (False, True):
             take = np.flatnonzero(gender == flag)

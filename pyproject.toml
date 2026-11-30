@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "flag2027-sixbranch"
 version = "1.0.0"
-description = "Frozen-encoder six-branch face-voice verification for FLAG 2027"
+description = "Frozen-encoder face-voice association system (HAPE) for FLAG 2027"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24,<3", "scipy>=1.10", "scikit-learn>=1.2"]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score trial-aligned encoder features with the fixed six-branch model."""
+"""Score trial-aligned encoder features with the released system."""
 from pathlib import Path
 import argparse
 import csv
@@ -7,7 +7,7 @@ import json
 import sys
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from flag2027.submission import read_trials, write_submission, HEAD_NAMES
+from flag2027.submission import read_trials, write_submission, BRANCH_NAMES
 
 
 def main():
@@ -37,11 +37,11 @@ def main():
     receipt = write_submission(rows, distances, args.output)
     if args.components:
         with Path(args.components).open('x', encoding='utf-8', newline='') as stream:
-            writer = csv.DictWriter(stream, fieldnames=['subset', 'trial_id', *HEAD_NAMES, 'distance'])
+            writer = csv.DictWriter(stream, fieldnames=['subset', 'trial_id', *BRANCH_NAMES, 'distance'])
             writer.writeheader()
             for row, part, value in zip(rows, components, distances):
                 writer.writerow({'subset': row['subset'], 'trial_id': row['trial_id'],
-                    **{name: format(float(d), '.17g') for name, d in zip(HEAD_NAMES, part)},
+                    **{name: format(float(d), '.17g') for name, d in zip(BRANCH_NAMES, part)},
                     'distance': format(float(value), '.17g')})
     print(json.dumps(receipt, indent=2))
 

@@ -72,12 +72,12 @@ class RunInferenceScriptTest(unittest.TestCase):
 
     def score_config(self, *, missing_checkpoint=False):
         config = json.loads((REPO / 'configs/system.json').read_text(encoding='utf-8'))
-        for key in ('triplet_checkpoint', 'triplet_inlp'):
+        for key in ('embedding_head_checkpoint', 'embedding_head_inlp'):
             config[key] = str(REPO / config[key])
         config['cca_models'] = {key: str(REPO / value)
                                 for key, value in config['cca_models'].items()}
         if missing_checkpoint:
-            config['triplet_checkpoint'] = str(self.work / 'missing checkpoint.pth')
+            config['embedding_head_checkpoint'] = str(self.work / 'missing checkpoint.pth')
         path = self.work / 'custom configs' / 'scoring config.json'
         path.parent.mkdir()
         path.write_text(json.dumps(config), encoding='utf-8')

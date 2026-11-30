@@ -30,8 +30,8 @@ flag2027-sixbranch/
 ├── requirements.txt                 # numerical dependencies for scoring and fitting
 ├── requirements-encoders.txt        # frozen-encoder stack (PyTorch, Transformers, ONNX Runtime, ...)
 ├── configs/
-│   ├── system.json                  # fixed six-branch system: branch order, 1/6 weights, checkpoint paths
-│   ├── triplet.json                 # recorded recipe of the triplet branch (not a tuning configuration)
+│   ├── system.json                  # fixed system: branch order, 1/6 weights, checkpoint paths
+│   ├── triplet.json                 # recorded recipe of the embedding-head branch (not a tuning configuration)
 │   ├── cca.json                     # recorded recipe of the CCA branches (not a tuning configuration)
 │   ├── encoders.example.json        # local paths of encoder sources and weights (edit before use)
 │   └── data_roots.example.json      # dataset roots for MAV-Celeb V1/V2/V4 (edit before use)
@@ -40,10 +40,10 @@ flag2027-sixbranch/
 │   ├── extract_features.py          # raw images/audio -> frozen-encoder features (NPZ)
 │   ├── score_trials.py              # features -> six branch distances -> official-format ZIP
 │   ├── build_media_manifest.py      # training rows + dataset roots -> resolved media CSV
-│   ├── prepare_triplet_data.py      # features + CSV -> triplet training inputs
+│   ├── prepare_triplet_data.py      # features + CSV -> embedding-head training inputs
 │   ├── train_triplet.py             # train the two embedding heads (encoders stay frozen)
 │   ├── project_training.py          # project training media with the trained heads (input to INLP)
-│   ├── fit_gender.py                # fit the three-round INLP of the triplet branch
+│   ├── fit_gender.py                # fit the three-round INLP of the embedding-head branch
 │   ├── fit_cca.py                   # fit one CCA branch
 │   ├── prepare_vox.py               # restore the fixed VoxCeleb2 selection as a media manifest
 │   └── download_whisper_encoder.py  # extract the encoder-only Whisper weights
@@ -54,7 +54,7 @@ flag2027-sixbranch/
 │   ├── triplet/                     # embedding heads, loss, sampler and training loop
 │   └── cca/                         # CCA fitting, centering, INLP and runtime projection
 ├── checkpoints/
-│   ├── triplet/                     # triplet-branch parameters and their INLP directions
+│   ├── triplet/                     # embedding-head branch parameters and their INLP directions
 │   ├── cca/                         # parameters of the five CCA branches
 │   └── SHA256SUMS                   # checksums of the seven parameter files
 ├── data_lists/
@@ -97,7 +97,7 @@ Use the editable install (`-e .`) and keep the whole repository; `scripts/`, `co
 
 ## 2. Mode 1: run with the released checkpoints
 
-Load the checkpoints provided in the repository (triplet-branch parameters, the five CCA-branch matrices, and so on) and score a trial manifest. Complete 2.1–2.4 in order.
+Load the checkpoints provided in the repository (embedding-head branch parameters, the five CCA-branch matrices, and so on) and score a trial manifest. Complete 2.1–2.4 in order.
 
 <a name="checkpoints"></a>
 
@@ -107,15 +107,15 @@ The seven learned parameter files are included in `checkpoints/` (tracked with p
 
 | File | Content |
 |---|---|
-| `triplet/epoch0300.pth` | Triplet branch, epoch 300 (53,700 updates in total), including the BatchNorm statistics obtained in training |
-| `triplet/inlp198.npz` | The three gender directions (INLP) of the triplet branch |
+| `triplet/epoch0300.pth` | Embedding-head branch, epoch 300 (53,700 updates in total), including the BatchNorm statistics obtained in training |
+| `triplet/inlp198.npz` | The three gender directions (INLP) of the embedding-head branch |
 | `cca/facenet_wespeaker.npz` | CCA branch: FaceNet–WeSpeaker |
 | `cca/imagebind_wespeaker.npz` | CCA branch: ImageBind–WeSpeaker |
 | `cca/arcface_wespeaker.npz` | CCA branch: ArcFace–WeSpeaker |
 | `cca/dinov2_imagebind_wespeaker.npz` | CCA branch: three DINOv2 feature views + ImageBind face features, with WeSpeaker |
 | `cca/imagebind_whisper13.npz` | CCA branch: ImageBind–Whisper block 13 |
 
-Each CCA file already contains the projection of its branch, the centering mean vectors and the three-round INLP directions; keep them together. The triplet checkpoint holds inference weights only, without the optimizer and random-number state needed to resume training.
+Each CCA file already contains the projection of its branch, the centering mean vectors and the three-round INLP directions; keep them together. The embedding-head checkpoint holds inference weights only, without the optimizer and random-number state needed to resume training.
 
 <a name="encoder-sources-and-weights"></a>
 
@@ -188,7 +188,7 @@ python scripts/score_trials.py \
 
 ## 3. Mode 2: retrain and refit
 
-Retrain the triplet branch, then refit the five CCA branches and the INLP of every branch. In addition to the encoder sources and weights of 2.2, you need the data below.
+Retrain the embedding-head branch, then refit the five CCA branches and the INLP of every branch. In addition to the encoder sources and weights of 2.2, you need the data below.
 
 <a name="data"></a>
 
@@ -237,7 +237,7 @@ python scripts/extract_features.py --manifest data/vox_other.csv \
   --output features/vox_other.npz --device cuda:0
 ```
 
-**Step 3: train the triplet branch and fit its INLP.**
+**Step 3: train the embedding-head branch and fit its INLP.**
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python scripts/train_triplet.py \
