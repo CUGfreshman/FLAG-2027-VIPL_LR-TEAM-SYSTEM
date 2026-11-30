@@ -1,7 +1,7 @@
 {
-  "name": "face_voice_triplet",
-  "checkpoint": "checkpoints/triplet/epoch0300.pth",
-  "own_inlp": "checkpoints/triplet/inlp198.npz",
+  "name": "face_voice_embedding_head",
+  "checkpoint": "checkpoints/embedding_head/epoch0300.pth",
+  "own_inlp": "checkpoints/embedding_head/inlp198.npz",
   "encoders_frozen": true,
   "input_features": {
     "face": [["face_peav_final", 1024], ["face_facenet", 512]],
@@ -55,5 +55,5 @@
     "inlp_fit_language": "strict competition English rows only",
     "distance": "sqrt(max(2-2*clip(dot,-1,1),0))"
   },
-  "config_role": "Recorded immutable production recipe; the original training body is executed by scripts/train_triplet.py rather than generated from this JSON."
+  "config_role": "Recorded immutable production recipe; the original training body is executed by scripts/train_embedding_head.py rather than generated from this JSON."
 }

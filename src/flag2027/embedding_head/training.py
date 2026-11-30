@@ -91,8 +91,8 @@ def run_training(data_directory, dest):
             p=32, k=4, q=16, margin=.2, positive='original row only', ignore_sameID_offdiagonal=True,
             negatives='independent two-direction uniform differentID within source v1/v2/v4; languages may mix within source',
             source_labels={'v1':0, 'v2':1, 'v4':2}, identity_CE=False, gender_reweighting=False, AMP=False, TF32=False,
-            model_source='triplet/original/original_model.py', sampler_source='triplet/original/original_objective.py',
-            loss_source='triplet/original/losses.py', model_factory='triplet/model.py',
+            model_source='embedding_head/original/original_model.py', sampler_source='embedding_head/original/original_objective.py',
+            loss_source='embedding_head/original/losses.py', model_factory='embedding_head/model.py',
             validation='No fold or local EER; direct package fixed300; retain complete English training BN',
             held_or_official_media_used_for_training=False, AL=False, COHORT=False)
         config_path = dest / 'config.json'

@@ -38,7 +38,7 @@ def validate_features(features, count):
 def score_features(features, rows, config_path, device='cpu'):
     """All centers, projections and gender directions are frozen training artifacts."""
     from .cca import project_pair, apply_inlp
-    from .triplet.model import load_projection, compose_inputs, project_inputs
+    from .embedding_head.model import load_projection, compose_inputs, project_inputs
     config_path = Path(config_path).resolve()
     config = json.loads(config_path.read_text(encoding='utf-8'))
     if config['branch_order'] != list(BRANCH_NAMES) or config['fusion'] != 'linear_mean':

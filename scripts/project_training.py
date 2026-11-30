@@ -31,7 +31,7 @@ def main():
         if gender not in ('m', 'f') or (row['identity'] in genders and genders[row['identity']] != gender):
             raise ValueError('invalid or conflicting training gender')
         genders[row['identity']] = gender
-    from flag2027.triplet.model import load_projection, project_inputs
+    from flag2027.embedding_head.model import load_projection, project_inputs
     model = load_projection(args.checkpoint, device=args.device)
     face = np.load(args.data / 'face.npy', mmap_mode='r', allow_pickle=False)
     voice = np.load(args.data / 'voice.npy', mmap_mode='r', allow_pickle=False)

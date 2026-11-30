@@ -5,8 +5,8 @@
   "weights": [0.16666666666666666, 0.16666666666666666, 0.16666666666666666, 0.16666666666666666, 0.16666666666666666, 0.16666666666666666],
   "no_gender": "raw",
   "gender": "per-branch INLP fitted on the 198 MAV-Celeb English training identities",
-  "embedding_head_checkpoint": "checkpoints/triplet/epoch0300.pth",
-  "embedding_head_inlp": "checkpoints/triplet/inlp198.npz",
+  "embedding_head_checkpoint": "checkpoints/embedding_head/epoch0300.pth",
+  "embedding_head_inlp": "checkpoints/embedding_head/inlp198.npz",
   "embedding_head_batch_size": 1024,
   "cca_models": {
     "facenet_wespeaker": "checkpoints/cca/facenet_wespeaker.npz",

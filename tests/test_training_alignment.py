@@ -57,8 +57,8 @@ class TrainingAlignmentTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'face_path.*row 1'):
                     reader(swapped)
 
-    def test_triplet_preparation_rejects_misorder_before_creating_output(self):
-        script = Path(__file__).resolve().parents[1] / 'scripts' / 'prepare_triplet_data.py'
+    def test_embedding_head_preparation_rejects_misorder_before_creating_output(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts' / 'prepare_embedding_head_data.py'
         n = 22976
         rows = [dict(identity=f'v4:{i % 198}', source='v4', language='English', gender='m',
                      face_path='a.jpg', voice_path='a.wav') for i in range(n)]

@@ -31,7 +31,7 @@ flag2027-sixbranch/
 ├── requirements-encoders.txt        # frozen-encoder stack (PyTorch, Transformers, ONNX Runtime, ...)
 ├── configs/
 │   ├── system.json                  # fixed system: branch order, 1/6 weights, checkpoint paths
-│   ├── triplet.json                 # recorded recipe of the embedding-head branch (not a tuning configuration)
+│   ├── embedding_head.json                 # recorded recipe of the embedding-head branch (not a tuning configuration)
 │   ├── cca.json                     # recorded recipe of the CCA branches (not a tuning configuration)
 │   ├── encoders.example.json        # local paths of encoder sources and weights (edit before use)
 │   └── data_roots.example.json      # dataset roots for MAV-Celeb V1/V2/V4 (edit before use)
@@ -40,8 +40,8 @@ flag2027-sixbranch/
 │   ├── extract_features.py          # raw images/audio -> frozen-encoder features (NPZ)
 │   ├── score_trials.py              # features -> six branch distances -> official-format ZIP
 │   ├── build_media_manifest.py      # training rows + dataset roots -> resolved media CSV
-│   ├── prepare_triplet_data.py      # features + CSV -> embedding-head training inputs
-│   ├── train_triplet.py             # train the two embedding heads (encoders stay frozen)
+│   ├── prepare_embedding_head_data.py      # features + CSV -> embedding-head training inputs
+│   ├── train_embedding_head.py             # train the two embedding heads (encoders stay frozen)
 │   ├── project_training.py          # project training media with the trained heads (input to INLP)
 │   ├── fit_gender.py                # fit the three-round INLP of the embedding-head branch
 │   ├── fit_cca.py                   # fit one CCA branch
@@ -51,14 +51,14 @@ flag2027-sixbranch/
 │   ├── inference.py                 # features -> branch distances -> equal-weight mean
 │   ├── submission.py                # trial-manifest reader and official-format ZIP writer
 │   ├── encoders/                    # frozen-encoder wrappers and reference implementations
-│   ├── triplet/                     # embedding heads, loss, sampler and training loop
+│   ├── embedding_head/                     # embedding heads, loss, sampler and training loop
 │   └── cca/                         # CCA fitting, centering, INLP and runtime projection
 ├── checkpoints/
-│   ├── triplet/                     # embedding-head branch parameters and their INLP directions
+│   ├── embedding_head/                     # embedding-head branch parameters and their INLP directions
 │   ├── cca/                         # parameters of the five CCA branches
 │   └── SHA256SUMS                   # checksums of the seven parameter files
 ├── data_lists/
-│   ├── triplet_training_rows.csv    # fixed MAV-Celeb English training pairs
+│   ├── mavceleb_english_training_rows.csv    # fixed MAV-Celeb English training pairs
 │   └── vox_selected.csv.gz          # fixed VoxCeleb2 selection
 ├── tests/                           # unit tests
 └── vendor/                          # included third-party source (FaceNet, WeSpeaker) with their licenses
@@ -107,8 +107,8 @@ The seven learned parameter files are included in `checkpoints/` (tracked with p
 
 | File | Content |
 |---|---|
-| `triplet/epoch0300.pth` | Embedding-head branch, epoch 300 (53,700 updates in total), including the BatchNorm statistics obtained in training |
-| `triplet/inlp198.npz` | The three gender directions (INLP) of the embedding-head branch |
+| `embedding_head/epoch0300.pth` | Embedding-head branch, epoch 300 (53,700 updates in total), including the BatchNorm statistics obtained in training |
+| `embedding_head/inlp198.npz` | The three gender directions (INLP) of the embedding-head branch |
 | `cca/facenet_wespeaker.npz` | CCA branch: FaceNet–WeSpeaker |
 | `cca/imagebind_wespeaker.npz` | CCA branch: ImageBind–WeSpeaker |
 | `cca/arcface_wespeaker.npz` | CCA branch: ArcFace–WeSpeaker |
@@ -194,7 +194,7 @@ Retrain the embedding-head branch, then refit the five CCA branches and the INLP
 
 ### 3.1 Data
 
-**MAV-Celeb English training set.** It combines the 56 training identities of the official training set (MAV-Celeb V4, English) with the English subsets of the external V1 and V2 data: 5,004 rows from these 56 V4 identities and 5,786 and 12,186 rows from V1 and V2, for 198 identities and 22,976 original pairs in total. The official training set has 70 identities, split by identity 80/20 at random (seed 1); the other 14 identities are held out and are not used for any training or fitting. The identities and pairs in the V4 training subset are listed in [`triplet_training_rows.csv`](data_lists/triplet_training_rows.csv) in the rows with `source=v4`. The datasets can be downloaded from: V1 and V2 at [mavceleb/mavceleb_baseline](https://github.com/mavceleb/mavceleb_baseline); V4 at the [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset). Set the dataset roots in `configs/data_roots.example.json`: set the V1 and V2 roots to the directories containing `v1/` and `v2/`, respectively, and the V4 root to the directory containing `faces/` and `voices/`.
+**MAV-Celeb English training set.** It combines the 56 training identities of the official training set (MAV-Celeb V4, English) with the English subsets of the external V1 and V2 data: 5,004 rows from these 56 V4 identities and 5,786 and 12,186 rows from V1 and V2, for 198 identities and 22,976 original pairs in total. The official training set has 70 identities, split by identity 80/20 at random (seed 1); the other 14 identities are held out and are not used for any training or fitting. The identities and pairs in the V4 training subset are listed in [`mavceleb_english_training_rows.csv`](data_lists/mavceleb_english_training_rows.csv) in the rows with `source=v4`. The datasets can be downloaded from: V1 and V2 at [mavceleb/mavceleb_baseline](https://github.com/mavceleb/mavceleb_baseline); V4 at the [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset). Set the dataset roots in `configs/data_roots.example.json`: set the V1 and V2 roots to the directories containing `v1/` and `v2/`, respectively, and the V4 root to the directory containing `faces/` and `voices/`.
 
 **VoxCeleb2 selection.** The fixed selection list is included in the repository as `data_lists/vox_selected.csv.gz` (117,194 training rows and 2,000 held-out rows, 119,194 in total); the source media (the VoxCeleb2 development-set MP4 files) must be downloaded separately, as described below. The list was pre-filtered with the SpeechBrain VoxLingua107 language-identification model ([speechbrain/lang-id-voxlingua107-ecapa](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa/tree/0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9), revision `0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9`), which removed utterances whose top-1 label is Bengali (`bn`) or Assamese (`as`).
 
@@ -208,16 +208,16 @@ Retrain the embedding-head branch, then refit the five CCA branches and the INLP
 
 ```bash
 python scripts/build_media_manifest.py \
-  --rows data_lists/triplet_training_rows.csv \
+  --rows data_lists/mavceleb_english_training_rows.csv \
   --roots configs/data_roots.example.json --output data/english198.csv
 
 python scripts/extract_features.py \
   --manifest data/english198.csv --config configs/encoders.example.json \
   --output features/english198.npz --device cuda:0
 
-python scripts/prepare_triplet_data.py \
+python scripts/prepare_embedding_head_data.py \
   --rows data/english198.csv --features features/english198.npz \
-  --output features/triplet_english198
+  --output features/embedding_head_english198
 ```
 
 **Step 2: restore the VoxCeleb2 selection and extract features.** The FaceNet–WeSpeaker branch uses 117,194 rows; the other CCA branches use `--drop-zero-audio` to drop one recorded all-zero-audio row (117,193 rows).
@@ -240,17 +240,17 @@ python scripts/extract_features.py --manifest data/vox_other.csv \
 **Step 3: train the embedding-head branch and fit its INLP.**
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/train_triplet.py \
-  --data features/triplet_english198 --output outputs/triplet
+CUDA_VISIBLE_DEVICES=0 python scripts/train_embedding_head.py \
+  --data features/embedding_head_english198 --output outputs/embedding_head
 python scripts/project_training.py \
-  --checkpoint outputs/triplet/epoch0300.pth \
-  --data features/triplet_english198 --output features/triplet_training_embeddings.npz
+  --checkpoint outputs/embedding_head/epoch0300.pth \
+  --data features/embedding_head_english198 --output features/embedding_head_training_embeddings.npz
 python scripts/fit_gender.py \
-  --training-projections features/triplet_training_embeddings.npz \
-  --output outputs/triplet_INLP3.npz
+  --training-projections features/embedding_head_training_embeddings.npz \
+  --output outputs/embedding_head_INLP3.npz
 ```
 
-Training uses a single CUDA device, and the inference weights are written to `outputs/triplet/epoch0300.pth` when it finishes. To resume, point `--output` at the directory that contains `checkpoint_latest.pth.tar`; to train a new model, use a new output directory.
+Training uses a single CUDA device, and the inference weights are written to `outputs/embedding_head/epoch0300.pth` when it finishes. To resume, point `--output` at the directory that contains `checkpoint_latest.pth.tar`; to train a new model, use a new output directory.
 
 **Step 4: fit the five CCA branches.**
 
@@ -279,7 +279,7 @@ bash scripts/run_inference.sh --manifest data/trials.csv --output outputs/scores
   --system-config <your-config> --device cuda:0
 ```
 
-`configs/triplet.json` and `configs/cca.json` only record the fixed recipes; the training and fitting commands do not read them to set hyperparameters.
+`configs/embedding_head.json` and `configs/cca.json` only record the fixed recipes; the training and fitting commands do not read them to set hyperparameters.
 
 <a name="tests"></a>
 

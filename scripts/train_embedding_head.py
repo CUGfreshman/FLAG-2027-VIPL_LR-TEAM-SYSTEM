@@ -10,7 +10,7 @@ def main():
     parser.add_argument('--data', required=True, help='Prepared rows.csv/face.npy/voice.npy directory')
     parser.add_argument('--output', required=True, help='Run directory; checkpoints are written directly here and recovery uses its latest checkpoint')
     args = parser.parse_args()
-    from flag2027.triplet.training import train
+    from flag2027.embedding_head.training import train
     train(args.data, args.output)
 
 

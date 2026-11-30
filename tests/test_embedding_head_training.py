@@ -6,13 +6,13 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from flag2027.triplet.model import make_model
-from flag2027.triplet.original.original_objective import UniquePairSampler
-from flag2027.triplet import training
-from flag2027.triplet.training import same_recipe, train_one_epoch
+from flag2027.embedding_head.model import make_model
+from flag2027.embedding_head.original.original_objective import UniquePairSampler
+from flag2027.embedding_head import training
+from flag2027.embedding_head.training import same_recipe, train_one_epoch
 
 
-class TripletTrainingTests(unittest.TestCase):
+class EmbeddingHeadTrainingTests(unittest.TestCase):
     def test_fixed_seed_epoch_uses_both_towers_and_replays_sampling(self):
         device = torch.device('cpu')
         labels = torch.tensor([0, 0, 1, 1, 2, 2, 3, 3])
@@ -55,7 +55,7 @@ class TripletTrainingTests(unittest.TestCase):
     def test_recipe_ignores_old_source_paths_but_not_training_settings(self):
         old = {'model_source': '/previous/tree/model.py', 'arm': 'historical', 'fold': 0,
                'task': 'historical', 'data': {'fold': 0, 'steps_per_epoch': 179}, 'lr': 1e-5, 'seed': 2}
-        new = {'model_source': 'triplet/model.py', 'data': {'steps_per_epoch': 179}, 'lr': 1e-5, 'seed': 2}
+        new = {'model_source': 'embedding_head/model.py', 'data': {'steps_per_epoch': 179}, 'lr': 1e-5, 'seed': 2}
         self.assertTrue(same_recipe(old, new))
         self.assertFalse(same_recipe(old, {**new, 'lr': 1e-3}))
         self.assertFalse(same_recipe(old, {**new, 'data': {'steps_per_epoch': 180}}))
@@ -68,7 +68,7 @@ class TripletTrainingTests(unittest.TestCase):
 
         with TemporaryDirectory() as tmp:
             data = Path(tmp) / 'features'
-            output = Path(tmp) / 'outputs' / 'triplet'
+            output = Path(tmp) / 'outputs' / 'embedding_head'
             with patch.object(training, 'run_training', side_effect=finish) as run:
                 training.train(data, output)
                 run.assert_called_once_with(data.resolve(), output.resolve())

@@ -34,7 +34,7 @@ def main():
         keys = ['face_peav_final', 'face_facenet', 'voice_peav_final', 'voice_wespeaker']
         if any(len(features[key]) != len(rows) for key in keys):
             raise ValueError('Features and metadata CSV must have the same row count')
-        from flag2027.triplet.model import compose_inputs
+        from flag2027.embedding_head.model import compose_inputs
         face, voice = compose_inputs(*(features[key][indices] for key in keys))
     output.mkdir(parents=True, exist_ok=False)
     with (output / 'rows.csv').open('w', encoding='utf-8', newline='') as stream:
@@ -46,7 +46,7 @@ def main():
     (output / 'DATA_READY.json').write_text(json.dumps(dict(rows=len(selected), identities=198,
         input_widths={'face': 1536, 'voice': 1280}, each_block_L2=True, concatenation_L2=False,
         metadata_language_filter='English exact', original_row_order_preserved=True), indent=2), encoding='utf-8')
-    from flag2027.triplet.data import load_training_data
+    from flag2027.embedding_head.data import load_training_data
     _, _, _, _, _, _, info = load_training_data(output)
     print(json.dumps(info, ensure_ascii=False))
 
