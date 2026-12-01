@@ -16,7 +16,7 @@ def main():
     args=parser.parse_args()
     out=args.output;out.mkdir(parents=True,exist_ok=True)
     if (out/'encoder.safetensors').exists():raise FileExistsError(out/'encoder.safetensors')
-    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener=urllib.request.build_opener()
     def request(name,first=None,last=None):
         headers={} if first is None else {'Range':f'bytes={first}-{last}'}
         response=opener.open(urllib.request.Request(BASE+name,headers=headers),timeout=120)
