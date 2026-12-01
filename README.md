@@ -17,31 +17,18 @@
 
 ## Overview
 
-**HAPE** addresses the two requirements of the FLAG 2027 challenge: maintaining performance on languages unseen during training, without relying on gender cues. Publicly available pretrained encoders provide reusable representations. HAPE keeps these encoders frozen and learns only the cross-modal mapping between faces and voices, combining two ways of obtaining this mapping: training embedding heads, and solving canonical correlation analysis (CCA) projections in closed form.
-
-### Embedding-Head Branch
-
-- On top of the frozen PE-AV, FaceNet and WeSpeaker features, this branch trains only two lightweight embedding heads, which map the face and audio features into a shared embedding space.
-- It is trained with a bidirectional cross-modal contrastive loss. With a face or an audio clip as the anchor, the loss pulls the other modality of the same speaker closer and pushes away negatives of different identities from the same dataset, so that the two modalities are aligned in the shared space.
-
-### CCA Branches
-
-- The five CCA branches use different encoder combinations and align face and audio features in a shared space through CCA.
-- The alignment is built on identity prototypes: each training identity is represented by the mean of its features, and the CCA projections are solved in closed form from the weighted covariance of the prototypes. This requires no backpropagation, so identities from the external VoxCeleb2 dataset can be added directly to the competition data.
-
-### Gender-Direction Removal and Fusion
-
-- For the same-gender evaluation, HAPE uses iterative nullspace projection (INLP) to remove gender directions from the embeddings of each branch, which reduces the reliance on gender differences.
-- Each branch computes its own face–voice distance, and the final score is the equal-weight average of these distances. English and Bangla use the same branches and weights.
+**HAPE** is our system for the FLAG 2027 challenge, which evaluates face–voice association in languages unseen during training and under a same-gender constraint. HAPE keeps the pretrained encoders frozen and learns only the cross-modal mapping between faces and voices. One branch trains embedding heads with a bidirectional cross-modal contrastive loss. The other five solve for canonical correlation analysis (CCA) projections in closed form. For the same-gender evaluation, HAPE uses iterative nullspace projection (INLP) to remove gender directions. The final score is the arithmetic mean of the face–voice distances across all six branches. See our paper for details. The BibTeX entry is in the [Citation](#citation) section.
 
 ## Main Results
 
-The table compares HAPE with the official FOP baseline in terms of equal error rate (EER, %, lower is better) in the evaluation phase of FLAG 2027. `no_gender` is the evaluation without the gender constraint and `gender` is the same-gender evaluation; English is the heard language and Bangla is the unheard language. HAPE achieves an average EER of 16.25% and ranks fourth.
+HAPE ranked fourth in the FLAG 2027 evaluation phase, with an average equal error rate (EER) of 16.25%. Table 1 compares HAPE with the official FOP baseline. The `no_gender` setting has no gender constraint, while `gender` uses same-gender negatives. English is the heard language and Bangla is the unheard language.
+
+**Table 1.** EER (%) in the FLAG 2027 evaluation phase. Lower is better.
 
 | System | English no_gender | Bangla no_gender | English gender | Bangla gender | Avg. EER |
 |---|---:|---:|---:|---:|---:|
-| FOP | 29.10 | 32.90 | 39.40 | 39.90 | 35.32 |
-| **HAPE** | **12.24** | **13.72** | **15.87** | **23.18** | **16.25** |
+| FOP (FLAG baseline) | 29.10 | 32.90 | 39.40 | 39.90 | 35.32 |
+| **HAPE (ours)** | **12.24** | **13.72** | **15.87** | **23.18** | **16.25** |
 
 ## Quick Start
 
@@ -129,11 +116,11 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 
 | Data | Purpose | Download | Location |
 |---|---|---|---|
-| MAV-Celeb V1, V2 | English training | [mavceleb/mavceleb_baseline](https://github.com/mavceleb/mavceleb_baseline) | `data/MAV-Celeb/v1/`, `data/MAV-Celeb/v2/` |
+| MAV-Celeb V1, V2 | English training | [FAME'26 repository](https://github.com/mavceleb/mavceleb_baseline) | `data/MAV-Celeb/v1/`, `data/MAV-Celeb/v2/` |
 | MAV-Celeb V4 | Official training set | [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset) | `data/MAV-Celeb/V4/` |
-| VoxCeleb2 development set | CCA fitting | [Reverb/voxceleb2](https://huggingface.co/datasets/Reverb/voxceleb2) mirror; download the nine parts `vox2_dev_mp4_partaa` to `vox2_dev_mp4_partai`, about 267 GB | `data/VoxCeleb2/` |
+| VoxCeleb2 development set | CCA fitting | [VoxCeleb2 dataset page](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/vox2.html) | `data/VoxCeleb2/` |
 
-After downloading, merge and extract the VoxCeleb2 parts:
+The official page no longer provides the VoxCeleb2 audio and video files. Obtain the development set in accordance with the dataset's terms of use. If your copy comes in parts `vox2_dev_mp4_partaa` through `vox2_dev_mp4_partai`, use the commands below to combine and extract them.
 
 ```bash
 cat vox2_dev_mp4_parta* > vox2_dev_mp4.zip
@@ -141,7 +128,7 @@ mkdir -p data/VoxCeleb2
 unzip vox2_dev_mp4.zip -d data/VoxCeleb2
 ```
 
-The videos in this mirror are cropped to the face region and keep a mono audio track.
+The VoxCeleb2 videos used here are cropped to the face region and keep a mono audio track.
 
 Extract the V1 and V2 archives to `data/MAV-Celeb/`. Move the inner `train_set/` of the extracted V4 to `data/MAV-Celeb/V4/`, so that `faces/` and `voices/` are directly under it. The resulting layout is:
 
@@ -294,4 +281,17 @@ FLAG-2027-VIPL_LR-TEAM-SYSTEM/
 │   └── fit_cca.py               # Fit a CCA branch
 ├── checkpoints/                 # Released embedding-head and CCA parameters
 └── data_lists/                  # MAV-Celeb training manifest and VoxCeleb2 selection list
+```
+
+## Citation
+
+If you use this code or its content in your research, please cite:
+
+```bibtex
+@misc{cheng2026hape,
+  title        = {HAPE: Hybrid Alignment of Pretrained Encoders for Face--Voice Association Across Languages and Gender},
+  author       = {Cheng, Shuokun and Yang, Shuang and Fan, Yuheng and Shan, Shiguang},
+  year         = {2026},
+  howpublished = {\url{https://github.com/CUGfreshman/FLAG-2027-VIPL_LR-TEAM-SYSTEM}}
+}
 ```

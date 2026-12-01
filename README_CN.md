@@ -17,31 +17,18 @@
 
 ## 概述
 
-**HAPE** 面向 FLAG 2027 挑战赛的两项要求：在训练中未出现的语言上保持性能，且不依赖性别线索。公开预训练编码器提供了可复用的表征，HAPE 保持这些编码器冻结，只学习人脸与声音之间的跨模态映射，并混合使用两种方式得到这个映射：训练嵌入头，以及闭式求解典型相关分析（CCA）投影。
-
-### 嵌入头分支
-
-- 该分支在冻结的 PE-AV、FaceNet 和 WeSpeaker 特征之上，只训练两个轻量的嵌入头，把人脸和音频特征分别映射到共享嵌入空间。
-- 训练采用双向跨模态对比损失：以人脸或音频为锚点，拉近同一说话人的另一模态特征，推远同一数据集中身份不同的负样本，使两种模态在共享空间中对齐。
-
-### CCA 分支
-
-- 五个 CCA 分支使用不同的编码器组合，通过 CCA 把人脸和音频特征对齐到共享空间。
-- 对齐以身份原型为基础：每个训练身份取其特征的均值，再由原型的加权协方差闭式求得 CCA 投影。这一过程不需要反向传播，因此除竞赛数据外，也可以直接引入外部的 VoxCeleb2 身份。
-
-### 性别方向去除与融合
-
-- 针对同性别约束评测，HAPE 用迭代零空间投影（INLP）从各分支的嵌入中移除性别方向，减少模型对性别差异的依赖。
-- 各分支分别计算人脸—声音距离，再等权平均得到最终分数。英语和孟加拉语使用同一套分支和权重。
+**HAPE** 是我们面向 FLAG 2027 挑战赛的系统，要求人脸—声音关联在训练中未出现的语言上依然有效，并且不依赖性别线索。HAPE 保持预训练编码器冻结，只学习人脸与声音之间的跨模态映射：一个分支训练嵌入头，采用双向跨模态对比损失；另外五个分支闭式求解典型相关分析（CCA）投影。针对同性别评测，HAPE 用迭代零空间投影（INLP）移除性别方向，最终得分为所有分支人脸—声音距离的等权平均。详见我们的论文，引用信息见[引用](#引用)。
 
 ## 主要结果
 
-下表给出 HAPE 与官方基线 FOP 在 FLAG 2027 评估阶段的等错误率 EER（%，越低越好）。`no_gender` 为无性别约束评测，`gender` 为同性别约束评测；English 为已听语言，Bangla 为未听语言。HAPE 的平均 EER 为 16.25%，排名第四。
+HAPE 与官方基线 FOP 在 FLAG 2027 评估阶段的结果对比如下。`no_gender` 为无性别约束评测，`gender` 为同性别约束评测；English 为已听语言，Bangla 为未听语言。HAPE 的平均等错误率（EER）为 16.25%，排名第四。
+
+**表 1.** FLAG 2027 评估阶段的 EER（%），越低越好。
 
 | 系统 | English no_gender | Bangla no_gender | English gender | Bangla gender | 平均 EER |
 |---|---:|---:|---:|---:|---:|
-| FOP | 29.10 | 32.90 | 39.40 | 39.90 | 35.32 |
-| **HAPE** | **12.24** | **13.72** | **15.87** | **23.18** | **16.25** |
+| FOP（FLAG 基线） | 29.10 | 32.90 | 39.40 | 39.90 | 35.32 |
+| **HAPE（本系统）** | **12.24** | **13.72** | **15.87** | **23.18** | **16.25** |
 
 ## 快速开始
 
@@ -129,11 +116,11 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 
 | 数据 | 用途 | 下载链接 | 保存位置 |
 |---|---|---|---|
-| MAV-Celeb V1、V2 | 英语训练 | [mavceleb/mavceleb_baseline](https://github.com/mavceleb/mavceleb_baseline) | `data/MAV-Celeb/v1/`、`data/MAV-Celeb/v2/` |
+| MAV-Celeb V1、V2 | 英语训练 | [FAME'26 仓库](https://github.com/mavceleb/mavceleb_baseline) | `data/MAV-Celeb/v1/`、`data/MAV-Celeb/v2/` |
 | MAV-Celeb V4 | 官方训练集 | [FLAG_2027 仓库](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset) | `data/MAV-Celeb/V4/` |
-| VoxCeleb2 开发集 | CCA 拟合 | [Reverb/voxceleb2](https://huggingface.co/datasets/Reverb/voxceleb2) 镜像，下载 `vox2_dev_mp4_partaa` 至 `vox2_dev_mp4_partai` 共 9 个分卷，约 267 GB | `data/VoxCeleb2/` |
+| VoxCeleb2 开发集 | CCA 拟合 | [VoxCeleb页面](https://www.robots.ox.ac.uk/~vgg/data/voxceleb/vox2.html) | `data/VoxCeleb2/` |
 
-VoxCeleb2 的分卷下载后合并并解压：
+官方页面目前已不再提供 VoxCeleb2 的音视频文件，请按数据集的使用条款自行获取开发集。如果得到的数据是 `vox2_dev_mp4_partaa` 至 `vox2_dev_mp4_partai` 的分卷，请合并并解压：
 
 ```bash
 cat vox2_dev_mp4_parta* > vox2_dev_mp4.zip
@@ -141,7 +128,7 @@ mkdir -p data/VoxCeleb2
 unzip vox2_dev_mp4.zip -d data/VoxCeleb2
 ```
 
-该镜像中的视频已按人脸区域裁剪，保留单声道音轨。
+这里使用的 VoxCeleb2 视频已按人脸区域裁剪，保留单声道音轨。
 
 将 V1、V2 压缩包解压到 `data/MAV-Celeb/`。将 V4 解压后的内层 `train_set/` 移到 `data/MAV-Celeb/V4/`，确保其下直接包含 `faces/` 和 `voices/`。全部完成后，目录如下：
 
@@ -294,4 +281,17 @@ FLAG-2027-VIPL_LR-TEAM-SYSTEM/
 │   └── fit_cca.py               # 拟合 CCA 分支
 ├── checkpoints/                 # 已发布的嵌入头和 CCA 参数
 └── data_lists/                  # MAV-Celeb 训练清单和 VoxCeleb2 选样清单
+```
+
+## 引用
+
+如果在研究中使用了本仓库的代码或内容，请引用：
+
+```bibtex
+@misc{cheng2026hape,
+  title        = {HAPE: Hybrid Alignment of Pretrained Encoders for Face--Voice Association Across Languages and Gender},
+  author       = {Cheng, Shuokun and Yang, Shuang and Fan, Yuheng and Shan, Shiguang},
+  year         = {2026},
+  howpublished = {\url{https://github.com/CUGfreshman/FLAG-2027-VIPL_LR-TEAM-SYSTEM}}
+}
 ```
