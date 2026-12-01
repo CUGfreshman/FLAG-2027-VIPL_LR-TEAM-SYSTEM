@@ -7,11 +7,13 @@ other views skipped it.
 from pathlib import Path
 import argparse,csv,gzip,json
 
-REPO=Path(__file__).resolve().parents[1]
+from data_roots import DEFAULT_ROOTS, REPOSITORY, configured_root, read_roots
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mp4-root',type=Path,required=True)
-    p.add_argument('--selection',type=Path,default=REPO/'data_lists/vox_selected.csv.gz')
+    p.add_argument('--mp4-root', type=Path, help='Override the VoxCeleb2 MP4 root')
+    p.add_argument('--roots', type=Path, default=DEFAULT_ROOTS,
+        help='JSON dataset roots (default: configs/data_roots.example.json)')
+    p.add_argument('--selection',type=Path,default=REPOSITORY/'data_lists/vox_selected.csv.gz')
     p.add_argument('--excluded-identities',type=Path,
         help='Optional owner-provided exclusion CSV for an alternative selection')
     p.add_argument('--split',choices=['train','held','all'],default='train')
@@ -19,6 +21,9 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--check-exists',action='store_true')
     args=p.parse_args()
+    mp4_root = args.mp4_root
+    if mp4_root is None:
+        mp4_root = configured_root(read_roots(args.roots), 'vox')
     open_selection = gzip.open if args.selection.suffix == '.gz' else open
     with open_selection(args.selection,'rt',encoding='utf-8-sig',newline='') as stream:
         rows=list(csv.DictReader(stream))
@@ -38,7 +43,7 @@ def main():
         key=Path(row['canonical_key'])
         if key.is_absolute() or '..' in key.parts:
             raise ValueError('Vox canonical key must be relative to the media root')
-        path=args.mp4_root/key
+        path=mp4_root/key
         if args.check_exists and not path.is_file():raise FileNotFoundError(path)
         output.append({'trial_id':row['union_index'],'subset':'vox_held' if held else 'vox_train',
             'face_path':str(path),'audio_path':str(path),'identity':row['identity'],

@@ -6,18 +6,20 @@ import csv
 import gzip
 import json
 
+from data_roots import DEFAULT_ROOTS, configured_root, read_roots
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rows', type=Path, required=True)
-    parser.add_argument('--roots', type=Path, required=True,
-        help='JSON source-to-directory map, for example {"v1":"/data/V1","v2":"/data/V2","v4":"/data/V4","vox":"/data/vox2/mp4"}')
+    parser.add_argument('--roots', type=Path, default=DEFAULT_ROOTS,
+        help='JSON dataset roots (default: configs/data_roots.example.json)')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--subset', default='training')
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
-    roots = json.loads(args.roots.read_text(encoding='utf-8'))
+    roots = read_roots(args.roots)
     open_rows = gzip.open if args.rows.suffix == '.gz' else open
     with open_rows(args.rows, 'rt', encoding='utf-8-sig', newline='') as stream:
         rows = list(csv.DictReader(stream))
@@ -26,9 +28,7 @@ def main():
     result = []
     for index, row in enumerate(rows):
         source = row.get('source', 'vox')
-        if source not in roots:
-            raise ValueError('dataset root not supplied for source ' + source)
-        base = Path(roots[source]).expanduser()
+        base = configured_root(roots, source)
         face = row.get('face_path') or row.get('canonical_key') or row.get('utterance_key')
         voice = row.get('voice_path') or row.get('audio_path') or face
         if not face or not voice:
