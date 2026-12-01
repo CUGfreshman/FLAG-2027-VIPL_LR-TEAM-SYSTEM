@@ -102,16 +102,31 @@ def identity_prototypes(features_path, rows_path, branch, domain=None):
 
 
 def separate_domain_prototypes(vox_features, vox_rows, english_features, english_rows, branch):
-    """Form each domain's means separately; never concatenate media arrays."""
+    """Form each domain's means separately without concatenating media arrays.
+
+    All branches use 117,193 Vox rows in the unified recipe. The released
+    FaceNet–WeSpeaker parameters used 117,194 rows, including the single
+    all-zero-audio row (union_index=104443). Pass --keep-zero-audio to
+    prepare_vox.py to restore that original fitting selection.
+    """
     rows = read_rows(vox_rows)
-    expected_rows = 117194 if branch == 'facenet_wespeaker' else 117193
-    if len(rows) != expected_rows:
-        raise ValueError(f'{branch} production Vox manifest needs {expected_rows} selected rows; got {len(rows)}. '
-                         'Use the archived branch-specific selection; do not silently drop/reinsert a row.')
-    # The unusable row is identified by original metadata, never current CSV position.
-    bad = [r for r in rows if str(r.get('union_index', r.get('original_union_index', ''))) == '104443']
-    if branch != 'facenet_wespeaker' and bad:
-        raise ValueError('the branch-specific 117193-row manifest must exclude original union_index=104443')
+    count = len(rows)
+    unified_rows = 117193
+    released_rows = unified_rows + 1
+    released_selection = branch == 'facenet_wespeaker' and count == released_rows
+    if count != unified_rows and not released_selection:
+        accepted = f'{unified_rows:,}'
+        if branch == 'facenet_wespeaker':
+            accepted += f' or {released_rows:,}'
+        raise ValueError(f'{branch} expects {accepted} Vox training rows, got {count:,}.')
+    zero_audio_count = sum(
+        str(row.get('union_index', row.get('original_union_index', ''))) == '104443'
+        for row in rows
+    )
+    if released_selection and zero_audio_count != 1:
+        raise ValueError('The 117,194-row manifest must include union_index=104443 exactly once.')
+    if count == unified_rows and zero_audio_count:
+        raise ValueError('The 117,193-row manifest must exclude union_index=104443.')
     english = identity_prototypes(english_features, english_rows, branch, domain='competition')
     vox = identity_prototypes(vox_features, vox_rows, branch, domain='vox')
     if len(english['identities']) != 198 or len(vox['identities']) != 5860:
