@@ -7,17 +7,24 @@ import sys
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from flag2027.training_alignment import validate_training_alignment
+from pipeline_paths import ENGLISH_ROWS, ENGLISH_FEATURES, PREPARED_HEAD, require_default_input
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rows', required=True, help='Original-row CSV, aligned with all feature arrays')
-    parser.add_argument('--features', required=True, help='NPZ with the four raw encoder blocks')
-    parser.add_argument('--output', required=True, help='New empty directory for the prepared training inputs')
+    parser.add_argument('--rows', help=f'Original-row CSV aligned with features (default: {ENGLISH_ROWS})')
+    parser.add_argument('--features', help=f'NPZ with the four raw encoder blocks (default: {ENGLISH_FEATURES})')
+    parser.add_argument('--output', default=PREPARED_HEAD, help=f'New prepared-input directory (default: {PREPARED_HEAD})')
     args = parser.parse_args()
     output = Path(args.output)
     if output.exists():
         raise FileExistsError(output)
+    if args.rows is None:
+        args.rows = ENGLISH_ROWS
+        require_default_input(parser, args.rows, 'scripts/build_media_manifest.py')
+    if args.features is None:
+        args.features = ENGLISH_FEATURES
+        require_default_input(parser, args.features, f'scripts/extract_features.py --manifest {ENGLISH_ROWS}')
     with Path(args.rows).open(encoding='utf-8-sig', newline='') as stream:
         reader = csv.DictReader(stream)
         fieldnames = reader.fieldnames

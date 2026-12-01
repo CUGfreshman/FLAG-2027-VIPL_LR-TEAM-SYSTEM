@@ -7,18 +7,25 @@ import gzip
 import json
 
 from data_roots import DEFAULT_ROOTS, configured_root, read_roots
+from pipeline_paths import ENGLISH_ROWS, TRAINING_MANIFEST
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--rows', type=Path, required=True)
+    parser.add_argument('--rows', type=Path, help=f'Training row CSV (default: {TRAINING_MANIFEST})')
     parser.add_argument('--roots', type=Path, default=DEFAULT_ROOTS,
         help='JSON dataset roots (default: configs/data_roots.example.json)')
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--subset', default='training')
+    parser.add_argument('--output', type=Path, default=ENGLISH_ROWS,
+        help=f'New resolved media CSV (default: {ENGLISH_ROWS})')
+    parser.add_argument('--subset', default='training', help='Output subset label (default: training)')
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
+    default_rows = args.rows is None
+    if default_rows:
+        args.rows = Path(TRAINING_MANIFEST)
+        if not args.rows.exists():
+            parser.error(f'Missing {args.rows}. Run from the repository root or supply --rows.')
     roots = read_roots(args.roots)
     open_rows = gzip.open if args.rows.suffix == '.gz' else open
     with open_rows(args.rows, 'rt', encoding='utf-8-sig', newline='') as stream:
@@ -40,6 +47,9 @@ def main():
                 raise ValueError('media key contains parent traversal')
             p = p if p.is_absolute() else base / p
             if not p.is_file():
+                if default_rows:
+                    parser.error(f'Missing {p}. Place the training media under the configured dataset roots '
+                                 'or set --roots to the matching roots JSON.')
                 raise FileNotFoundError(p)
             paths.append(p.as_posix())
         result.append({**row, 'trial_id': str(row.get('row_index', index)), 'subset': args.subset,

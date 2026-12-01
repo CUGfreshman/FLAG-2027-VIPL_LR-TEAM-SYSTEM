@@ -8,20 +8,27 @@ import sys
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from flag2027.submission import read_trials, write_submission, BRANCH_NAMES
+from pipeline_paths import SCORES, features_for_manifest, require_default_input
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest', required=True, help='trial_id,subset,face_path,audio_path CSV')
-    parser.add_argument('--features', required=True, help='NPZ emitted by extract_features.py')
-    parser.add_argument('--config', default=str(Path(__file__).resolve().parents[1] / 'configs/system.json'))
-    parser.add_argument('--output', required=True, help='new official-format ZIP; never overwrite')
-    parser.add_argument('--device', default='cpu')
+    parser.add_argument('--manifest', help='trial_id,subset,face_path,audio_path CSV (required)')
+    parser.add_argument('--features', help='NPZ emitted by extract_features.py (default: features/<manifest stem>.npz)')
+    parser.add_argument('--config', default=str(Path(__file__).resolve().parents[1] / 'configs/system.json'),
+        help='System configuration (default: configs/system.json in the repository)')
+    parser.add_argument('--output', default=SCORES, help=f'New official-format ZIP; never overwrite (default: {SCORES})')
+    parser.add_argument('--device', default='cpu', help='Scoring device (default: cpu)')
     parser.add_argument('--components', help='optional new per-branch distance CSV')
     args = parser.parse_args()
+    if args.manifest is None:
+        parser.error('--manifest is required. Provide the same trial CSV used by scripts/extract_features.py.')
     rows = read_trials(args.manifest)
     if Path(args.output).exists() or (args.components and Path(args.components).exists()):
         raise FileExistsError('requested output already exists')
+    if args.features is None:
+        args.features = str(features_for_manifest(args.manifest))
+        require_default_input(parser, args.features, f'scripts/extract_features.py --manifest {args.manifest}')
     from flag2027.inference import score_features
     with np.load(args.features, allow_pickle=False) as archive:
         if 'trial_id' not in archive or 'subset' not in archive:
