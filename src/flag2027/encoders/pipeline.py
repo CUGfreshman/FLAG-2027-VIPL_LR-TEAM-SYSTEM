@@ -57,7 +57,7 @@ def config_path(value):
 def encoder_source(cfg, name, default, entry):
     root = config_path(cfg.get('source', default)).resolve()
     if not (root / entry).is_file():
-        raise FileNotFoundError(f'{name}: expected {root / entry}. See section 2.2 "Encoder sources and weights" in README.md for the pinned source checkout.')
+        raise FileNotFoundError(f'{name}: expected {root / entry}. Run: python scripts/download_weights.py --only sources')
     return root
 
 
