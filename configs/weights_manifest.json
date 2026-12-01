@@ -1,0 +1,179 @@
+{
+  "files": [
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/config.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/config.json",
+      "git_blob_oid": "1f9f75cd59b2bd8ae888dcf0f43839063389cfc3",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 31506,
+      "sha256": "bc6b1d56102b48945ee0aa60f2c4f65a67393f2889c0c1ace33d975691adda3d"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/preprocessor_config.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/preprocessor_config.json",
+      "git_blob_oid": "cb787cb7c9b7695716bbd959277e5bcc6f05c149",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 225,
+      "sha256": "0ee55f8b2de0849b9fdebdc96486fcbb12eafe8e63d688f3a307a24048d80efa"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/processor_config.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/processor_config.json",
+      "git_blob_oid": "3530773b73daccc22f42be91ba1409441ca68c10",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 1187,
+      "sha256": "b2f4954bb8d595cf3ae7990a6aa42e494bcad17ba8124e11e1798eddd67f7deb"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/special_tokens_map.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/special_tokens_map.json",
+      "git_blob_oid": "6bf65ea14185a88eef7e24b41c86a953a58dcbad",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 694,
+      "sha256": "ea97ecdbcc73713039d8d64dbb05e3689495c96657fbd9a18f5bed381be81049"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/tokenizer.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/tokenizer.json",
+      "git_blob_oid": "d6c24c6ce7c571c9df57f58fd10ba1c2321b0366",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 3583119,
+      "sha256": "43e9ea931bb0f359d16d0e435c26abbebd9a42a7298270b8ab7e5c9fa1be1dcb"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/tokenizer_config.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/tokenizer_config.json",
+      "git_blob_oid": "eca6390daad01f1d9f40e19e0c11787c6cdff35d",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 434,
+      "sha256": "adec72131bbba5a043594c1e3bf5930608546e46a51432b2502b392ec280551b"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/video_preprocessor_config.json",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/video_preprocessor_config.json",
+      "git_blob_oid": "358804fbbfe185642686f25a2c9b550f7abe47f7",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 406,
+      "sha256": "638eeb8a86c507ee4d048bacff7a21bb04b5780d920d8f66c6b291a4acec1e08"
+    },
+    {
+      "encoder": "peav",
+      "path": "pe-av-base/model.safetensors",
+      "url": "https://huggingface.co/facebook/pe-av-base/resolve/1c4c329b78d80a18d860ebfb05daebff4bc44518/model.safetensors",
+      "size": 4134930120,
+      "sha256": "c87718fb93e00f3b2e5c886b3a6a589ee3bc3d29ea0c1a2e1f6b1e141c19170e",
+      "sha256_source": "huggingface-lfs-oid"
+    },
+    {
+      "encoder": "facenet",
+      "path": "facenet/20180402-114759-vggface2.pt",
+      "url": "https://github.com/timesler/facenet-pytorch/releases/download/v2.2.9/20180402-114759-vggface2.pt",
+      "size": 111898327,
+      "sha256_source": "server-copy",
+      "sha256": "281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b"
+    },
+    {
+      "encoder": "wespeaker",
+      "path": "wespeaker/avg_model",
+      "url": "https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM/resolve/f0c48c298fd835726c27956a5d617bad7115627e/avg_model",
+      "size": 45053131,
+      "sha256": "9872b375f2c6a3851ca471cbbf59e06efd23a627d78bf5872e1f0269fd298449",
+      "sha256_source": "huggingface-lfs-oid"
+    },
+    {
+      "encoder": "imagebind",
+      "path": "imagebind/imagebind_huge.pth",
+      "url": "https://dl.fbaipublicfiles.com/imagebind/imagebind_huge.pth",
+      "size": 4803584173,
+      "sha256_source": "server-copy",
+      "sha256": "d6f6c22bedcc90708448d5d2fbb7b2db9c73f505dc89bd0b2e09b23af1b62157"
+    },
+    {
+      "encoder": "arcface",
+      "path": "arcface/buffalo_l/det_10g.onnx",
+      "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip",
+      "sha256_source": "server-copy",
+      "archive_member": "det_10g.onnx",
+      "size": 16923827,
+      "sha256": "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"
+    },
+    {
+      "encoder": "arcface",
+      "path": "arcface/buffalo_l/w600k_r50.onnx",
+      "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip",
+      "sha256_source": "server-copy",
+      "archive_member": "w600k_r50.onnx",
+      "size": 174383860,
+      "sha256": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"
+    },
+    {
+      "encoder": "dinov2",
+      "path": "dinov2-large/config.json",
+      "url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/config.json",
+      "git_blob_oid": "5def28dd2a0ecb2561a4649703f13c4dc595ee95",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 549,
+      "sha256": "12df51c069a2dc1305e34ba71ef58bc2407ea553b75f4722a1715c1bce3bbed0"
+    },
+    {
+      "encoder": "dinov2",
+      "path": "dinov2-large/preprocessor_config.json",
+      "url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/preprocessor_config.json",
+      "git_blob_oid": "ff5b47c2edcd1d3556d63c01a65d93b58b9efce1",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 436,
+      "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828"
+    },
+    {
+      "encoder": "dinov2",
+      "path": "dinov2-large/model.safetensors",
+      "url": "https://huggingface.co/facebook/dinov2-large/resolve/47b73eefe95e8d44ec3623f8890bd894b6ea2d6c/model.safetensors",
+      "size": 1217522888,
+      "sha256": "399fba97a95f22c36834418bc69373364a99af3a1153da1c0fb31db567c92e23",
+      "sha256_source": "huggingface-lfs-oid"
+    },
+    {
+      "encoder": "whisper13",
+      "path": "whisper-large-v3-encoder/config.json",
+      "url": "https://huggingface.co/openai/whisper-large-v3/resolve/06f233fe06e710322aca913c1bc4249a0d71fce1/config.json",
+      "git_blob_oid": "14c6c8cf48b64ebb1cb8b637e2b0fab3a9774972",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 1272,
+      "sha256": "ad0e8d1e46f4d01f7861a21509e5d0f977d6cc1f367a370603c92541d819807b"
+    },
+    {
+      "encoder": "whisper13",
+      "path": "whisper-large-v3-encoder/preprocessor_config.json",
+      "url": "https://huggingface.co/openai/whisper-large-v3/resolve/06f233fe06e710322aca913c1bc4249a0d71fce1/preprocessor_config.json",
+      "git_blob_oid": "931c77a740890c46365c7ae0c9d350ba3cca908f",
+      "sha256_source": "server-copy-verified-by-git-oid",
+      "size": 340,
+      "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+    },
+    {
+      "encoder": "whisper13",
+      "path": "whisper-large-v3-encoder/encoder.safetensors",
+      "url": "https://huggingface.co/openai/whisper-large-v3/resolve/06f233fe06e710322aca913c1bc4249a0d71fce1/model.safetensors",
+      "sha256_source": "server-copy",
+      "size": 1273987848,
+      "sha256": "e1a2a6ff12b6da5f0bbaf9d6cdda6bec380f4e9ea1324264fc8880e2fe3f1eff"
+    }
+  ],
+  "archives": [
+    {
+      "encoder": "arcface",
+      "path": "arcface/buffalo_l.zip",
+      "url": "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip",
+      "size": 288621354,
+      "sha256": "80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f",
+      "sha256_source": "github-release-real-download"
+    }
+  ]
+}
