@@ -1,8 +1,8 @@
 """Restore the exact frozen Vox selection using public utterance keys.
 
-This command does not reselect identities/utterances. The optional zero-audio
-mask is branch-specific: FaceNet-WeSpeaker retained one silent item; the
-other views skipped it.
+This command does not reselect identities/utterances. The default omits
+the all-zero-audio row (union_index=104443). Use --keep-zero-audio to
+restore the selection used for the released FaceNet-WeSpeaker parameters.
 """
 from pathlib import Path
 import argparse,csv,gzip,json
@@ -17,7 +17,11 @@ def main():
     p.add_argument('--excluded-identities',type=Path,
         help='Optional owner-provided exclusion CSV for an alternative selection')
     p.add_argument('--split',choices=['train','held','all'],default='train')
-    p.add_argument('--drop-zero-audio',action='store_true',help='Use only for branches whose original input mask skipped silent union104443')
+    zero_audio = p.add_mutually_exclusive_group()
+    zero_audio.add_argument('--keep-zero-audio', action='store_true',
+        help='Keep union_index=104443 for the released FaceNet-WeSpeaker fitting recipe')
+    zero_audio.add_argument('--drop-zero-audio', action='store_true',
+        help='Compatibility alias for the default: omit the all-zero-audio row')
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--check-exists',action='store_true')
     args=p.parse_args()
@@ -38,7 +42,7 @@ def main():
         if args.split=='held' and not held:continue
         if row['identity'] in excluded or row['lid_status']!='ok' or row['top1_language'] in {'bn','as'}:
             raise ValueError('Frozen selected row violates its original filtering rules')
-        if args.drop_zero_audio and row.get('audio_all_zero','').lower()=='true':
+        if not args.keep_zero_audio and row.get('audio_all_zero', '').lower() == 'true':
             dropped.append(row['union_index']);continue
         key=Path(row['canonical_key'])
         if key.is_absolute() or '..' in key.parts:
