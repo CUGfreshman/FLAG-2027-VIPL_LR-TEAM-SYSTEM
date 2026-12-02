@@ -5,16 +5,23 @@ import argparse
 import json
 import numpy as np
 from flag2027.cca.fitting import fit_inlp3
+from pipeline_paths import HEAD_INLP, TRAINING_PROJECTIONS, require_default_input, require_new_default_outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--training-projections', required=True, type=Path,
-        help='NPZ: face, voice (unique training media); face_identity, voice_identity; identities, genders')
-    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--training-projections', type=Path,
+        help=f'NPZ of training embeddings, identities and genders (default: {TRAINING_PROJECTIONS})')
+    parser.add_argument('--output', type=Path, help=f'New INLP NPZ (default: {HEAD_INLP})')
     args = parser.parse_args()
+    if args.output is None:
+        args.output = Path(HEAD_INLP)
+        require_new_default_outputs(parser, args.output, args.output.with_suffix('.fit.json'))
     if args.output.exists():
         raise FileExistsError(args.output)
+    if args.training_projections is None:
+        args.training_projections = Path(TRAINING_PROJECTIONS)
+        require_default_input(parser, args.training_projections, 'scripts/project_training.py')
     with np.load(args.training_projections, allow_pickle=False) as data:
         train = {modality: data[modality] for modality in ('face', 'voice')}
         ids = {modality: data[modality + '_identity'].astype(str) for modality in ('face', 'voice')}

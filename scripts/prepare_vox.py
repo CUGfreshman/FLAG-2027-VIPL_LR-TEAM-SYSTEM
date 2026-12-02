@@ -8,23 +8,30 @@ from pathlib import Path
 import argparse,csv,gzip,json
 
 from data_roots import DEFAULT_ROOTS, REPOSITORY, configured_root, read_roots
+from pipeline_paths import VOX_ROWS, require_new_default_outputs
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mp4-root', type=Path, help='Override the VoxCeleb2 MP4 root')
     p.add_argument('--roots', type=Path, default=DEFAULT_ROOTS,
         help='JSON dataset roots (default: configs/data_roots.example.json)')
-    p.add_argument('--selection',type=Path,default=REPOSITORY/'data_lists/vox_selected.csv.gz')
+    p.add_argument('--selection', type=Path, default=REPOSITORY/'data_lists/vox_selected.csv.gz',
+        help='Frozen selection manifest (default: data_lists/vox_selected.csv.gz in the repository)')
     p.add_argument('--excluded-identities',type=Path,
         help='Optional owner-provided exclusion CSV for an alternative selection')
-    p.add_argument('--split',choices=['train','held','all'],default='train')
+    p.add_argument('--split', choices=['train', 'held', 'all'], default='train',
+        help='Selection split (default: train)')
     zero_audio = p.add_mutually_exclusive_group()
     zero_audio.add_argument('--keep-zero-audio', action='store_true',
         help='Keep union_index=104443 for the released FaceNet-WeSpeaker fitting recipe')
     zero_audio.add_argument('--drop-zero-audio', action='store_true',
         help='Compatibility alias for the default: omit the all-zero-audio row')
-    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--output', type=Path, help=f'New selected Vox CSV (default: {VOX_ROWS})')
     p.add_argument('--check-exists',action='store_true')
-    args=p.parse_args()
+    args = p.parse_args()
+    if args.output is None:
+        args.output = Path(VOX_ROWS)
+        require_new_default_outputs(p, args.output, args.output.with_suffix('.json'))
     mp4_root = args.mp4_root
     if mp4_root is None:
         mp4_root = configured_root(read_roots(args.roots), 'vox')

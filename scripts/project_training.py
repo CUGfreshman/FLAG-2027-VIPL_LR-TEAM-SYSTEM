@@ -6,18 +6,28 @@ import csv
 import json
 import sys
 import numpy as np
+from pipeline_paths import HEAD_CHECKPOINT, PREPARED_HEAD, TRAINING_PROJECTIONS, require_default_input
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--checkpoint', type=Path, required=True)
-    parser.add_argument('--data', type=Path, required=True, help='prepared English rows.csv/face.npy/voice.npy')
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--device', default='cpu')
+    parser.add_argument('--checkpoint', type=Path, help=f'Trained head checkpoint (default: {HEAD_CHECKPOINT})')
+    parser.add_argument('--data', type=Path, help=f'Prepared English rows.csv/face.npy/voice.npy (default: {PREPARED_HEAD})')
+    parser.add_argument('--output', type=Path, default=TRAINING_PROJECTIONS,
+        help=f'New projected embeddings NPZ (default: {TRAINING_PROJECTIONS})')
+    parser.add_argument('--device', default='cpu', help='Projection device (default: cpu)')
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
+    if args.checkpoint is None:
+        args.checkpoint = Path(HEAD_CHECKPOINT)
+        require_default_input(parser, args.checkpoint, 'scripts/train_embedding_head.py')
+    if args.data is None:
+        args.data = Path(PREPARED_HEAD)
+        require_default_input(parser, args.data, 'scripts/prepare_embedding_head_data.py')
+        for filename in ('rows.csv', 'face.npy', 'voice.npy'):
+            require_default_input(parser, args.data / filename, 'scripts/prepare_embedding_head_data.py')
     with (args.data / 'rows.csv').open(encoding='utf-8-sig', newline='') as stream:
         rows = list(csv.DictReader(stream))
     if len(rows) != 22976 or len({row['identity'] for row in rows}) != 198:
