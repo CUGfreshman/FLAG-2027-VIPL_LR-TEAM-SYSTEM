@@ -15,12 +15,16 @@
 </p>
 
 <p align="center">
+  <a href="#overview">Overview</a> | <a href="#main-results">Results</a> | <a href="#quick-start">Quick Start</a> | <a href="#4-retraining-and-refitting">Retraining</a> | <a href="#citation">Citation</a>
+</p>
+
+<p align="center">
   <img src="assets/readme/framework.png" width="95%" alt="HAPE framework">
 </p>
 
 ## Overview
 
-**HAPE** is our system for the FLAG 2027 challenge, which evaluates face–voice association in languages unseen during training and under a same-gender constraint. HAPE keeps the pretrained encoders frozen and learns only the cross-modal mapping between faces and voices. One branch trains embedding heads with a bidirectional cross-modal contrastive loss. The other five solve for canonical correlation analysis (CCA) projections in closed form. For the same-gender evaluation, HAPE uses iterative nullspace projection (INLP) to remove gender directions. The final score is the arithmetic mean of the face–voice distances across all six branches. See our paper for details. The BibTeX entry is in the [Citation](#citation) section.
+**HAPE** is our system for the FLAG 2027 challenge, which evaluates face–voice association in languages unseen during training and under a same-gender constraint. It keeps pretrained encoders frozen and learns only the face–voice mapping: one branch trains embedding heads with a bidirectional cross-modal contrastive loss, and five branches solve canonical correlation analysis (CCA) projections in closed form. Iterative nullspace projection (INLP) removes gender directions for the same-gender evaluation, and the final score is the arithmetic mean of the six branch distances. See our paper for details.
 
 ## Main Results
 
@@ -68,11 +72,9 @@ python -m pip install -r requirements.txt -e .
 
 </details>
 
-### 2. Download Pretrained Weights and Data
+### 2. Download Pretrained Weights
 
-The seven learned parameter files of HAPE are included in the repository under `checkpoints/` and can be verified with `checkpoints/SHA256SUMS`, so there is nothing to download for them. What you need to download are the frozen pretrained encoders and, for retraining, the data.
-
-#### 2.1 Pretrained Encoders
+The seven learned parameter files of HAPE are included in the repository under `checkpoints/` and can be verified with `checkpoints/SHA256SUMS`, so there is nothing to download for them. What you need to download are the frozen pretrained encoders.
 
 One command downloads all encoder weights (about 12 GB) to `weights/` and clones the ImageBind and InsightFace sources to `external/`:
 
@@ -111,11 +113,62 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 
 </details>
 
-#### 2.2 Data
+### 3. Inference with the Released Checkpoints
 
-**Inference only:** no training data is needed. List the face images and audio clips you want to compare in a CSV file; the format is described in 3.2. To run on the FLAG 2027 evaluation data, which is provided by the organizers, see the official [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset).
+**Checkpoints.** The released parameters are in `checkpoints/`, and `configs/system.json` lists the six branches and their files.
 
-**Retraining:** the following three datasets are needed.
+<details>
+<summary>Checkpoint files</summary>
+
+| Content | Files |
+|---|---|
+| Embedding-head branch and its INLP directions | `embedding_head/epoch0300.pth`, `embedding_head/inlp198.npz` |
+| CCA branch: FaceNet + WeSpeaker | `cca/facenet_wespeaker.npz` |
+| CCA branch: ImageBind + WeSpeaker | `cca/imagebind_wespeaker.npz` |
+| CCA branch: ArcFace + WeSpeaker | `cca/arcface_wespeaker.npz` |
+| CCA branch: concat(DINOv2×3, ImageBind) + WeSpeaker | `cca/dinov2_imagebind_wespeaker.npz` |
+| CCA branch: ImageBind + Whisper-13 | `cca/imagebind_whisper13.npz` |
+
+Each CCA file already contains the projection of its branch, the centering mean vectors, and the directions obtained from three rounds of INLP.
+
+</details>
+
+**Trial manifest.** No training data is needed for inference. Create a CSV with the four columns `trial_id,subset,face_path,audio_path`. The `subset` values are `english_no_gender`, `bangla_no_gender`, `english_gender` and `bangla_gender`. Keep the original trial IDs and the row order within each subset, and use absolute media paths. The FLAG 2027 evaluation data, which is provided by the organizers, is available from the official [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset).
+
+**Run.** Extract the features and then score them:
+
+```bash
+python scripts/extract_features.py --manifest data/trials.csv
+python scripts/score_trials.py --manifest data/trials.csv
+```
+
+The feature path follows the manifest name: `data/trials.csv` produces `features/trials.npz`. Scores go to `outputs/scores.zip` by default.
+
+<details>
+<summary>Optional arguments</summary>
+
+- `extract_features.py`
+  - `--output`: feature file, default `features/<manifest name>.npz`.
+  - `--config`: encoder configuration, default `configs/encoders.example.json`.
+  - `--device`: default `cuda:0`.
+  - `--encoders`: encoders to run, default all seven; choose from `peav`, `facenet`, `wespeaker`, `imagebind`, `arcface`, `dinov2` and `whisper13`, or use `cca` for the six encoders of the CCA branches.
+  - `--validate-only`: check the manifest without loading any model.
+- `score_trials.py`
+  - `--features`: feature file, default `features/<manifest name>.npz`.
+  - `--output`: new ZIP file, default `outputs/scores.zip`.
+  - `--config`: system configuration, default `configs/system.json`.
+  - `--device`: default `cpu`.
+  - `--components`: also write the distance of every branch to this new CSV file.
+
+</details>
+
+The output ZIP contains four files in the challenge format, one per subset, with one `trial_id distance` pair per line. A smaller distance means the face and the voice are more likely to belong to the same person.
+
+### 4. Retraining and Refitting
+
+Retrain the embedding-head branch, then refit the five CCA branches and the INLP of every branch. Complete Section 2 first.
+
+**Data download.** The following three datasets are needed.
 
 | Data | Purpose | Download | Location |
 |---|---|---|---|
@@ -147,69 +200,18 @@ data/
 
 The training scripts look up the data through `configs/data_roots.example.json`, whose default paths match the layout above. If you keep the data elsewhere, edit the paths in that file.
 
-### 3. Inference with the Released Checkpoints
-
-#### 3.1 Checkpoints
-
-| Content | Files |
-|---|---|
-| Embedding-head branch and its INLP directions | `embedding_head/epoch0300.pth`, `embedding_head/inlp198.npz` |
-| CCA branch: FaceNet + WeSpeaker | `cca/facenet_wespeaker.npz` |
-| CCA branch: ImageBind + WeSpeaker | `cca/imagebind_wespeaker.npz` |
-| CCA branch: ArcFace + WeSpeaker | `cca/arcface_wespeaker.npz` |
-| CCA branch: concat(DINOv2×3, ImageBind) + WeSpeaker | `cca/dinov2_imagebind_wespeaker.npz` |
-| CCA branch: ImageBind + Whisper-13 | `cca/imagebind_whisper13.npz` |
-
-Each CCA file already contains the projection of its branch, the centering mean vectors, and the directions obtained from three rounds of INLP.
-
-#### 3.2 Trial Manifest
-
-Create a CSV with the four columns `trial_id,subset,face_path,audio_path`. The `subset` values are `english_no_gender`, `bangla_no_gender`, `english_gender` and `bangla_gender`. Keep the original trial IDs and the row order within each subset, and use absolute media paths.
-
-#### 3.3 Run
-
-Extract the features and then score them:
-
-```bash
-python scripts/extract_features.py --manifest data/trials.csv
-python scripts/score_trials.py --manifest data/trials.csv
-```
-
-The feature path follows the manifest name: `data/trials.csv` produces `features/trials.npz`. Scores go to `outputs/scores.zip` by default.
+**Training data.** Retraining uses the MAV-Celeb English training set, which has 198 identities and 22,976 face–voice pairs, and a fixed selection of 119,194 VoxCeleb2 entries. Both are listed as manifests in `data_lists/`.
 
 <details>
-<summary>Optional arguments</summary>
-
-- `extract_features.py`
-  - `--output`: feature file, default `features/<manifest name>.npz`.
-  - `--config`: encoder configuration, default `configs/encoders.example.json`.
-  - `--device`: default `cuda:0`.
-  - `--encoders`: encoders to run, default all seven; choose from `peav`, `facenet`, `wespeaker`, `imagebind`, `arcface`, `dinov2` and `whisper13`, or use `cca` for the six encoders of the CCA branches.
-  - `--validate-only`: check the manifest without loading any model.
-- `score_trials.py`
-  - `--features`: feature file, default `features/<manifest name>.npz`.
-  - `--output`: new ZIP file, default `outputs/scores.zip`.
-  - `--config`: system configuration, default `configs/system.json`.
-  - `--device`: default `cpu`.
-  - `--components`: also write the distance of every branch to this new CSV file.
-
-</details>
-
-The output ZIP contains four files in the challenge format, one per subset, with one `trial_id distance` pair per line. A smaller distance means the face and the voice are more likely to belong to the same person.
-
-### 4. Retraining and Refitting
-
-Retrain the embedding-head branch, then refit the five CCA branches and the INLP of every branch. Complete the weight and data downloads of Section 2 first.
-
-#### 4.1 Training Data
+<summary>How the training data was built</summary>
 
 **MAV-Celeb English training set.** It has 198 identities and 22,976 face–voice pairs from three sources: 56 identities of the official training set V4 (5,004 pairs), and the English parts of the external V1 (5,786 pairs) and V2 (12,186 pairs). The official V4 training set originally has 70 identities, split by identity at random (seed 1): 80% are used for training and fitting, and the other 14 identities are held out and used for neither. The manifest [`mavceleb_english_training_rows.csv`](data_lists/mavceleb_english_training_rows.csv) lists all 22,976 pairs; the rows whose `source` is `v4` form the V4 training part.
 
 **VoxCeleb2 selection.** The VoxCeleb2 subset used to fit CCA is fixed in the manifest `data_lists/vox_selected.csv.gz`, with 119,194 entries in total, of which 117,194 belong to the training part and the remaining 2,000 are held out and not used for fitting. For the selection, the SpeechBrain language-identification model [speechbrain/lang-id-voxlingua107-ecapa](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa/tree/0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9) (revision `0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9`) identified the language of each utterance, and segments whose predicted language is Bengali (`bn`) or Assamese (`as`), as well as segments without a valid prediction, were discarded.
 
-#### 4.2 Training and Fitting
+</details>
 
-Run all commands from the repository root. Each step reads the default files written by the previous one, which are listed at the end of this section. Except for training, the output of each step must be a new file or directory; an existing one causes an error.
+**Training and fitting.** Run all commands from the repository root. Each step reads the default files written by the previous one, which are listed at the end of this section. Except for training, the output of each step must be a new file or directory; an existing one causes an error.
 
 **Step 1: prepare the English training data.**
 
@@ -274,18 +276,20 @@ Every default can be overridden with the explicit path arguments of the script; 
 
 </details>
 
-#### 4.3 Inference with the Retrained Parameters
-
-If `features/trials.npz` is missing, run the feature extraction command in Section 3.3 first.
-
-The layout of `outputs/` mirrors that of `checkpoints/`. Replacing `checkpoints/` with `outputs/` in `configs/system.json` gives a configuration that uses the retrained parameters:
+**Inference with the retrained parameters.** The layout of `outputs/` mirrors that of `checkpoints/`. Replacing `checkpoints/` with `outputs/` in `configs/system.json` gives a configuration that uses the retrained parameters:
 
 ```bash
 sed 's#checkpoints/#outputs/#g' configs/system.json > configs/system_retrained.json
 python scripts/score_trials.py --manifest data/trials.csv --config configs/system_retrained.json --output outputs/scores_new.zip
 ```
 
+If `features/trials.npz` is missing, run the feature extraction command in Section 3 first.
+
 ## Repository Structure
+
+
+<details>
+<summary>Main files and directories</summary>
 
 The files most often used for installation, inference and reproduction:
 
@@ -308,6 +312,8 @@ FLAG-2027-VIPL_LR-TEAM-SYSTEM/
 ├── checkpoints/                 # Released embedding-head and CCA parameters
 └── data_lists/                  # MAV-Celeb training manifest and VoxCeleb2 selection list
 ```
+
+</details>
 
 ## Citation
 

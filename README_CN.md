@@ -15,12 +15,16 @@
 </p>
 
 <p align="center">
+  <a href="#概述">概述</a> | <a href="#主要结果">主要结果</a> | <a href="#快速开始">快速开始</a> | <a href="#4-重新训练和拟合">重新训练</a> | <a href="#引用">引用</a>
+</p>
+
+<p align="center">
   <img src="assets/readme/framework.png" width="95%" alt="HAPE framework">
 </p>
 
 ## 概述
 
-**HAPE** 是我们面向 FLAG 2027 挑战赛的系统，该挑战赛评测人脸—声音关联在训练中未出现的语言上的表现，以及同性别约束下的表现。HAPE 保持预训练编码器冻结，只学习人脸与声音之间的跨模态映射。一个分支训练嵌入头，采用双向跨模态对比损失；另外五个分支闭式求解典型相关分析（CCA）投影。针对同性别评测，HAPE 用迭代零空间投影（INLP）移除性别方向。最终得分是六个分支的人脸—声音距离的算术平均。详见我们的论文，BibTeX 见[引用](#引用)一节。
+**HAPE** 是我们面向 FLAG 2027 挑战赛的系统，该挑战赛评测人脸—声音关联在训练中未出现的语言上的表现，以及同性别约束下的表现。HAPE 保持预训练编码器冻结，只学习人脸与声音之间的映射：一个分支训练嵌入头，采用双向跨模态对比损失；另外五个分支闭式求解典型相关分析（CCA）投影。针对同性别评测，HAPE 用迭代零空间投影（INLP）移除性别方向，最终得分是六个分支距离的算术平均。详见我们的论文。
 
 ## 主要结果
 
@@ -68,11 +72,9 @@ python -m pip install -r requirements.txt -e .
 
 </details>
 
-### 2. 下载预训练权重和数据
+### 2. 下载预训练权重
 
-HAPE 自身的 7 个参数文件已随仓库提供，位于 `checkpoints/`，可用 `checkpoints/SHA256SUMS` 校验，不需要下载。需要下载的是冻结的预训练编码器，以及重新训练时用的数据。
-
-#### 2.1 预训练编码器
+HAPE 自身的 7 个参数文件已随仓库提供，位于 `checkpoints/`，可用 `checkpoints/SHA256SUMS` 校验，不需要下载。需要下载的是冻结的预训练编码器。
 
 一条命令下载全部编码器权重（约 12 GB）到 `weights/`，并把 ImageBind 和 InsightFace 的源码克隆到 `external/`：
 
@@ -111,11 +113,62 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 
 </details>
 
-#### 2.2 数据
+### 3. 使用检查点推理
 
-**只做推理：** 不需要训练数据。把要比对的人脸图像和语音列成一份 CSV 即可，格式见 3.2。如果要在 FLAG 2027 的评测数据上运行，数据由组委会提供，见官方的 [FLAG_2027 仓库](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset)。
+**检查点。** 发布的参数位于 `checkpoints/`，`configs/system.json` 列出了六个分支及其文件。
 
-**重新训练：** 需要下面三份数据。
+<details>
+<summary>检查点文件</summary>
+
+| 内容 | 文件 |
+|---|---|
+| 嵌入头分支及其 INLP 方向 | `embedding_head/epoch0300.pth`、`embedding_head/inlp198.npz` |
+| CCA 分支：FaceNet + WeSpeaker | `cca/facenet_wespeaker.npz` |
+| CCA 分支：ImageBind + WeSpeaker | `cca/imagebind_wespeaker.npz` |
+| CCA 分支：ArcFace + WeSpeaker | `cca/arcface_wespeaker.npz` |
+| CCA 分支：concat(DINOv2×3, ImageBind) + WeSpeaker | `cca/dinov2_imagebind_wespeaker.npz` |
+| CCA 分支：ImageBind + Whisper-13 | `cca/imagebind_whisper13.npz` |
+
+每个 CCA 文件已包含该分支的投影、中心化均值向量和三轮 INLP 得到的方向。
+
+</details>
+
+**评测配对清单。** 推理不需要训练数据。构建包含 `trial_id,subset,face_path,audio_path` 四列的 CSV。`subset` 取值为 `english_no_gender`、`bangla_no_gender`、`english_gender` 和 `bangla_gender`。保留各子集内的原始配对 ID 和行顺序，媒体路径须为绝对路径。FLAG 2027 的评测数据由组委会提供，可从官方的 [FLAG_2027 仓库](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset) 获取。
+
+**运行。** 依次提取特征和打分：
+
+```bash
+python scripts/extract_features.py --manifest data/trials.csv
+python scripts/score_trials.py --manifest data/trials.csv
+```
+
+特征路径随清单文件名变化，例如 `data/trials.csv` 对应 `features/trials.npz`。评分默认写入 `outputs/scores.zip`。
+
+<details>
+<summary>可选参数</summary>
+
+- `extract_features.py`
+  - `--output`：特征文件，默认 `features/<清单文件名>.npz`。
+  - `--config`：编码器配置，默认 `configs/encoders.example.json`。
+  - `--device`：默认 `cuda:0`。
+  - `--encoders`：要运行的编码器，默认全部七个，可选 `peav`、`facenet`、`wespeaker`、`imagebind`、`arcface`、`dinov2`、`whisper13`，也可用 `cca` 表示 CCA 分支用到的六个编码器。
+  - `--validate-only`：只检查评测清单，不加载任何模型。
+- `score_trials.py`
+  - `--features`：特征文件，默认 `features/<清单文件名>.npz`。
+  - `--output`：新的 ZIP 文件，默认 `outputs/scores.zip`。
+  - `--config`：系统配置，默认 `configs/system.json`。
+  - `--device`：默认 `cpu`。
+  - `--components`：同时把每个分支的距离写入这个新的 CSV 文件。
+
+</details>
+
+输出 ZIP 含四个符合竞赛格式的文件，每个子集一个，每行为 `trial_id distance`。距离越小，人脸和语音越可能来自同一人。
+
+### 4. 重新训练和拟合
+
+重新训练嵌入头分支，并重新拟合五个 CCA 分支和各分支的 INLP。请先完成第 2 节。
+
+**数据下载。** 需要下面三份数据。
 
 | 数据 | 用途 | 下载链接 | 保存位置 |
 |---|---|---|---|
@@ -147,69 +200,18 @@ data/
 
 训练脚本通过 `configs/data_roots.example.json` 查找数据，其中的默认路径与上面的目录一致。如果你把数据放在别处，修改该文件中的路径即可。
 
-### 3. 使用检查点推理
-
-#### 3.1 检查点
-
-| 内容 | 文件 |
-|---|---|
-| 嵌入头分支及其 INLP 方向 | `embedding_head/epoch0300.pth`、`embedding_head/inlp198.npz` |
-| CCA 分支：FaceNet + WeSpeaker | `cca/facenet_wespeaker.npz` |
-| CCA 分支：ImageBind + WeSpeaker | `cca/imagebind_wespeaker.npz` |
-| CCA 分支：ArcFace + WeSpeaker | `cca/arcface_wespeaker.npz` |
-| CCA 分支：concat(DINOv2×3, ImageBind) + WeSpeaker | `cca/dinov2_imagebind_wespeaker.npz` |
-| CCA 分支：ImageBind + Whisper-13 | `cca/imagebind_whisper13.npz` |
-
-每个 CCA 文件已包含该分支的投影、中心化均值向量和三轮 INLP 得到的方向。
-
-#### 3.2 评测配对清单
-
-构建包含 `trial_id,subset,face_path,audio_path` 四列的 CSV。`subset` 取值为 `english_no_gender`、`bangla_no_gender`、`english_gender` 和 `bangla_gender`。保留各子集内的原始配对 ID 和行顺序，媒体路径须为绝对路径。
-
-#### 3.3 运行
-
-依次提取特征和打分：
-
-```bash
-python scripts/extract_features.py --manifest data/trials.csv
-python scripts/score_trials.py --manifest data/trials.csv
-```
-
-特征路径随清单文件名变化，例如 `data/trials.csv` 对应 `features/trials.npz`。评分默认写入 `outputs/scores.zip`。
+**训练数据。** 重新训练使用 MAV-Celeb 英语训练集和固定选出的 VoxCeleb2 子集。前者有 198 个身份、22,976 个人脸—声音配对，后者共 119,194 条，两者都以清单形式放在 `data_lists/` 中。
 
 <details>
-<summary>可选参数</summary>
-
-- `extract_features.py`
-  - `--output`：特征文件，默认 `features/<清单文件名>.npz`。
-  - `--config`：编码器配置，默认 `configs/encoders.example.json`。
-  - `--device`：默认 `cuda:0`。
-  - `--encoders`：要运行的编码器，默认全部七个，可选 `peav`、`facenet`、`wespeaker`、`imagebind`、`arcface`、`dinov2`、`whisper13`，也可用 `cca` 表示 CCA 分支用到的六个编码器。
-  - `--validate-only`：只检查评测清单，不加载任何模型。
-- `score_trials.py`
-  - `--features`：特征文件，默认 `features/<清单文件名>.npz`。
-  - `--output`：新的 ZIP 文件，默认 `outputs/scores.zip`。
-  - `--config`：系统配置，默认 `configs/system.json`。
-  - `--device`：默认 `cpu`。
-  - `--components`：同时把每个分支的距离写入这个新的 CSV 文件。
-
-</details>
-
-输出 ZIP 含四个符合竞赛格式的文件，每个子集一个，每行为 `trial_id distance`。距离越小，人脸和语音越可能来自同一人。
-
-### 4. 重新训练和拟合
-
-重新训练嵌入头分支，并重新拟合五个 CCA 分支和各分支的 INLP。请先完成第 2 节的权重和数据下载。
-
-#### 4.1 训练数据
+<summary>训练数据的构成</summary>
 
 **MAV-Celeb 英语训练集。** 共 198 个身份、22,976 个人脸—声音配对，来自三部分：官方训练集 V4 的 56 个身份（5,004 个配对），以及外部数据 V1（5,786 个配对）和 V2（12,186 个配对）的英语部分。官方 V4 训练集原有 70 个身份，按身份随机划分（随机种子为 1），80% 用于训练和拟合，其余 14 个身份留出，不参与训练和拟合。清单 [`mavceleb_english_training_rows.csv`](data_lists/mavceleb_english_training_rows.csv) 列出了全部 22,976 个配对，其中 `source` 为 `v4` 的行就是 V4 的训练部分。
 
 **VoxCeleb2 选样。** 用于拟合 CCA 的 VoxCeleb2 子集已固定在清单 `data_lists/vox_selected.csv.gz` 中，共 119,194 条，其中 117,194 条属于训练部分，其余 2,000 条留出，不参与拟合。选样时，用 SpeechBrain 的语种识别模型 [speechbrain/lang-id-voxlingua107-ecapa](https://huggingface.co/speechbrain/lang-id-voxlingua107-ecapa/tree/0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9)（版本 `0253049ae131d6a4be1c4f0d8b0ff483a0f8c8e9`）识别每条语音的语种，剔除预测语种为孟加拉语（`bn`）或阿萨姆语（`as`）的片段，以及没有有效预测的片段。
 
-#### 4.2 训练与拟合
+</details>
 
-所有命令都在仓库根目录运行。每一步默认读取上一步写出的文件，具体路径列在本节末尾。除训练外，各步的输出必须是新文件或新目录，已存在会报错。
+**训练与拟合。** 所有命令都在仓库根目录运行。每一步默认读取上一步写出的文件，具体路径列在本节末尾。除训练外，各步的输出必须是新文件或新目录，已存在会报错。
 
 **第一步：准备英语训练数据。**
 
@@ -274,18 +276,20 @@ python scripts/fit_cca.py --branch all
 
 </details>
 
-#### 4.3 使用重新训练的参数推理
-
-如果还没有 `features/trials.npz`，先运行第 3.3 节的特征提取命令。
-
-`outputs/` 的目录结构与 `checkpoints/` 一致。把 `configs/system.json` 里的 `checkpoints/` 换成 `outputs/`，就得到使用重新训练参数的配置：
+**使用重新训练的参数推理。** `outputs/` 的目录结构与 `checkpoints/` 一致。把 `configs/system.json` 里的 `checkpoints/` 换成 `outputs/`，就得到使用重新训练参数的配置：
 
 ```bash
 sed 's#checkpoints/#outputs/#g' configs/system.json > configs/system_retrained.json
 python scripts/score_trials.py --manifest data/trials.csv --config configs/system_retrained.json --output outputs/scores_new.zip
 ```
 
+如果还没有 `features/trials.npz`，先运行第 3 节的特征提取命令。
+
 ## 仓库结构
+
+
+<details>
+<summary>主要文件和目录</summary>
 
 安装、推理和复现时常用的文件如下。
 
@@ -308,6 +312,8 @@ FLAG-2027-VIPL_LR-TEAM-SYSTEM/
 ├── checkpoints/                 # 已发布的嵌入头和 CCA 参数
 └── data_lists/                  # MAV-Celeb 训练清单和 VoxCeleb2 选样清单
 ```
+
+</details>
 
 ## 引用
 
