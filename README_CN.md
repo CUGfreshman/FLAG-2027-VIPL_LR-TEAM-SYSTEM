@@ -1,10 +1,13 @@
-# HAPE
+<p align="center">
+  <a href="https://2027.ieeeicassp.org/"><img src="assets/readme/icassp-2027.png" width="23%" alt="IEEE ICASSP 2027 会议标志"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://mavceleb.github.io/dataset/competition.html"><img src="assets/readme/flag-2027-banner.png" width="59%" alt="FLAG Challenge 2027 竞赛横幅"></a>
+</p>
 
-**Hybrid Alignment of Pretrained Encoders for Face–Voice Association Across Languages and Gender**
+<h1 align="center">Hybrid Alignment of Pretrained Encoders for Face–Voice Association Across Languages and Gender</h1>
 
 <p align="center">
-  <a href="https://github.com/CUGfreshman/FLAG-2027-VIPL_LR-TEAM-SYSTEM"><img src="https://img.shields.io/badge/Code-HAPE-blue.svg" alt="Code"></a>
-  <img src="https://img.shields.io/badge/Task-Face--Voice%20Association-green.svg" alt="Task">
+  <a href="https://mavceleb.github.io/dataset/competition.html"><strong>FLAG Challenge 2027</strong></a> · <a href="https://2027.ieeeicassp.org/"><strong>IEEE ICASSP 2027</strong></a> 系统说明
 </p>
 
 <p align="center">
@@ -17,11 +20,11 @@
 
 ## 概述
 
-**HAPE** 是我们面向 FLAG 2027 挑战赛的系统，要求人脸—声音关联在训练中未出现的语言上依然有效，并且不依赖性别线索。HAPE 保持预训练编码器冻结，只学习人脸与声音之间的跨模态映射：一个分支训练嵌入头，采用双向跨模态对比损失；另外五个分支闭式求解典型相关分析（CCA）投影。针对同性别评测，HAPE 用迭代零空间投影（INLP）移除性别方向，最终得分为所有分支人脸—声音距离的等权平均。详见我们的论文，引用信息见[引用](#引用)。
+**HAPE** 是我们面向 FLAG 2027 挑战赛的系统，该挑战赛评测人脸—声音关联在训练中未出现的语言上的表现，以及同性别约束下的表现。HAPE 保持预训练编码器冻结，只学习人脸与声音之间的跨模态映射。一个分支训练嵌入头，采用双向跨模态对比损失；另外五个分支闭式求解典型相关分析（CCA）投影。针对同性别评测，HAPE 用迭代零空间投影（INLP）移除性别方向。最终得分是六个分支的人脸—声音距离的算术平均。详见我们的论文，BibTeX 见[引用](#引用)一节。
 
 ## 主要结果
 
-HAPE 与官方基线 FOP 在 FLAG 2027 评估阶段的结果对比如下。`no_gender` 为无性别约束评测，`gender` 为同性别约束评测；English 为已听语言，Bangla 为未听语言。HAPE 的平均等错误率（EER）为 16.25%，排名第四。
+HAPE 在 FLAG 2027 评估阶段排名第四，平均等错误率（EER）为 16.25%。表 1 将 HAPE 与官方基线 FOP 做了对比。`no_gender` 设置没有性别约束，`gender` 使用同性别负样本。English 为已听语言，Bangla 为未听语言。
 
 **表 1.** FLAG 2027 评估阶段的 EER（%），越低越好。
 
@@ -168,15 +171,29 @@ data/
 依次提取特征和打分：
 
 ```bash
-python scripts/extract_features.py \
-  --manifest data/trials.csv --config configs/encoders.example.json \
-  --output features/trials.npz --device cuda:0
-
-python scripts/score_trials.py \
-  --manifest data/trials.csv --features features/trials.npz \
-  --config configs/system.json --device cpu \
-  --output outputs/scores.zip
+python scripts/extract_features.py --manifest data/trials.csv
+python scripts/score_trials.py --manifest data/trials.csv
 ```
+
+特征路径随清单文件名变化，例如 `data/trials.csv` 对应 `features/trials.npz`。评分默认写入 `outputs/scores.zip`。
+
+<details>
+<summary>可选参数</summary>
+
+- `extract_features.py`
+  - `--output`：特征文件，默认 `features/<清单文件名>.npz`。
+  - `--config`：编码器配置，默认 `configs/encoders.example.json`。
+  - `--device`：默认 `cuda:0`。
+  - `--encoders`：要运行的编码器，默认全部七个，可选 `peav`、`facenet`、`wespeaker`、`imagebind`、`arcface`、`dinov2`、`whisper13`，也可用 `cca` 表示 CCA 分支用到的六个编码器。
+  - `--validate-only`：只检查评测清单，不加载任何模型。
+- `score_trials.py`
+  - `--features`：特征文件，默认 `features/<清单文件名>.npz`。
+  - `--output`：新的 ZIP 文件，默认 `outputs/scores.zip`。
+  - `--config`：系统配置，默认 `configs/system.json`。
+  - `--device`：默认 `cpu`。
+  - `--components`：同时把每个分支的距离写入这个新的 CSV 文件。
+
+</details>
 
 输出 ZIP 含四个符合竞赛格式的文件，每个子集一个，每行为 `trial_id distance`。距离越小，人脸和语音越可能来自同一人。
 
@@ -192,71 +209,80 @@ python scripts/score_trials.py \
 
 #### 4.2 训练与拟合
 
-除训练外，各步的输出必须是新文件或新目录，已存在会报错。
+所有命令都在仓库根目录运行。每一步默认读取上一步写出的文件，具体路径列在本节末尾。除训练外，各步的输出必须是新文件或新目录，已存在会报错。
 
 **第一步：准备英语训练数据。**
 
 ```bash
-python scripts/build_media_manifest.py \
-  --rows data_lists/mavceleb_english_training_rows.csv --output data/english198.csv
-
-python scripts/extract_features.py \
-  --manifest data/english198.csv --config configs/encoders.example.json \
-  --output features/english198.npz --device cuda:0
-
-python scripts/prepare_embedding_head_data.py \
-  --rows data/english198.csv --features features/english198.npz \
-  --output features/embedding_head_english198
+python scripts/build_media_manifest.py
+python scripts/extract_features.py --manifest data/english198.csv
+python scripts/prepare_embedding_head_data.py
 ```
 
 **第二步：准备 VoxCeleb2 数据并提取特征。**
 
 ```bash
-python scripts/prepare_vox.py --split train --output data/vox.csv --check-exists
-
-python scripts/extract_features.py --manifest data/vox.csv \
-  --config configs/encoders.example.json \
-  --encoders facenet wespeaker imagebind arcface dinov2 whisper13 \
-  --output features/vox.npz --device cuda:0
+python scripts/prepare_vox.py --check-exists
+python scripts/extract_features.py --manifest data/vox.csv --encoders cca
 ```
+
+`prepare_vox.py` 默认剔除一条全零音频，留下 117,193 行供五个 CCA 分支拟合。`--check-exists` 在清单中有 MP4 文件不存在时报错并停止，`--encoders cca` 选择这五个分支用到的六个编码器。
+
+<details>
+<summary><code>prepare_vox.py</code> 的可选参数</summary>
+
+- `--split`：`train`、`held` 或 `all`，默认 `train`。
+- `--output`：新的 CSV 文件，默认 `data/vox.csv`。
+- `--mp4-root`：VoxCeleb2 的 MP4 目录，默认取 `configs/data_roots.example.json` 中的 `vox` 项。
+
+</details>
 
 **第三步：训练嵌入头分支，并拟合它的 INLP。**
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/train_embedding_head.py \
-  --data features/embedding_head_english198 --output outputs/embedding_head
-python scripts/project_training.py \
-  --checkpoint outputs/embedding_head/epoch0300.pth \
-  --data features/embedding_head_english198 --output features/embedding_head_training_embeddings.npz
-python scripts/fit_gender.py \
-  --training-projections features/embedding_head_training_embeddings.npz \
-  --output outputs/embedding_head/inlp198.npz
+CUDA_VISIBLE_DEVICES=0 python scripts/train_embedding_head.py
+python scripts/project_training.py
+python scripts/fit_gender.py
 ```
 
-训练使用单个 CUDA 设备。中断后用相同的 `--output` 重新运行即可续训，训练新模型请换一个输出目录。
+训练使用单个 CUDA 设备。中断后重新运行即可续训，训练新模型请用 `--output` 指定另一个输出目录。
 
 **第四步：拟合五个 CCA 分支。**
 
 ```bash
-for branch in facenet_wespeaker imagebind_wespeaker arcface_wespeaker dinov2_imagebind_wespeaker imagebind_whisper13; do
-  python scripts/fit_cca.py --branch "$branch" \
-    --vox-features features/vox.npz --vox-rows data/vox.csv \
-    --training-features features/english198.npz --training-rows data/english198.csv \
-    --output "outputs/cca/${branch}.npz"
-done
+python scripts/fit_cca.py --branch all
 ```
 
+五个分支依次拟合，每个分支写出 `outputs/cca/<分支名>.npz`。只拟合一个分支时，把 `all` 换成分支名：`facenet_wespeaker`、`imagebind_wespeaker`、`arcface_wespeaker`、`dinov2_imagebind_wespeaker` 或 `imagebind_whisper13`。
+
+<details>
+<summary>各步默认读写的文件</summary>
+
+| 脚本 | 读取 | 写出 |
+|---|---|---|
+| `build_media_manifest.py` | `data_lists/mavceleb_english_training_rows.csv` | `data/english198.csv` |
+| `extract_features.py` | `data/english198.csv` | `features/english198.npz` |
+| `prepare_embedding_head_data.py` | `data/english198.csv`、`features/english198.npz` | `features/embedding_head_english198/` |
+| `prepare_vox.py` | `data_lists/vox_selected.csv.gz` | `data/vox.csv` |
+| `extract_features.py` | `data/vox.csv` | `features/vox.npz` |
+| `train_embedding_head.py` | `features/embedding_head_english198/` | `outputs/embedding_head/` |
+| `project_training.py` | `outputs/embedding_head/epoch0300.pth`、`features/embedding_head_english198/` | `features/embedding_head_training_embeddings.npz` |
+| `fit_gender.py` | `features/embedding_head_training_embeddings.npz` | `outputs/embedding_head/inlp198.npz` |
+| `fit_cca.py` | `features/vox.npz`、`data/vox.csv`、`features/english198.npz`、`data/english198.csv` | `outputs/cca/<分支名>.npz` |
+
+所有默认值都可以用脚本的显式路径参数覆盖，见 `--help`。输入文件缺失时，脚本会报错并指出应先运行哪一步。
+
+</details>
+
 #### 4.3 使用重新训练的参数推理
+
+如果还没有 `features/trials.npz`，先运行第 3.3 节的特征提取命令。
 
 `outputs/` 的目录结构与 `checkpoints/` 一致。把 `configs/system.json` 里的 `checkpoints/` 换成 `outputs/`，就得到使用重新训练参数的配置：
 
 ```bash
 sed 's#checkpoints/#outputs/#g' configs/system.json > configs/system_retrained.json
-
-python scripts/score_trials.py \
-  --manifest data/trials.csv --features features/trials.npz \
-  --config configs/system_retrained.json --device cpu \
-  --output outputs/scores_new.zip
+python scripts/score_trials.py --manifest data/trials.csv --config configs/system_retrained.json --output outputs/scores_new.zip
 ```
 
 ## 仓库结构

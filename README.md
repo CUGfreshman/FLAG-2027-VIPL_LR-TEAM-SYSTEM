@@ -1,10 +1,13 @@
-# HAPE
+<p align="center">
+  <a href="https://2027.ieeeicassp.org/"><img src="assets/readme/icassp-2027.png" width="23%" alt="IEEE ICASSP 2027"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://mavceleb.github.io/dataset/competition.html"><img src="assets/readme/flag-2027-banner.png" width="59%" alt="FLAG Challenge 2027"></a>
+</p>
 
-**Hybrid Alignment of Pretrained Encoders for Face–Voice Association Across Languages and Gender**
+<h1 align="center">Hybrid Alignment of Pretrained Encoders for Face–Voice Association Across Languages and Gender</h1>
 
 <p align="center">
-  <a href="https://github.com/CUGfreshman/FLAG-2027-VIPL_LR-TEAM-SYSTEM"><img src="https://img.shields.io/badge/Code-HAPE-blue.svg" alt="Code"></a>
-  <img src="https://img.shields.io/badge/Task-Face--Voice%20Association-green.svg" alt="Task">
+  System description for the <a href="https://mavceleb.github.io/dataset/competition.html"><strong>FLAG Challenge 2027</strong></a> · <a href="https://2027.ieeeicassp.org/"><strong>IEEE ICASSP 2027</strong></a>
 </p>
 
 <p align="center">
@@ -168,15 +171,29 @@ Create a CSV with the four columns `trial_id,subset,face_path,audio_path`. The `
 Extract the features and then score them:
 
 ```bash
-python scripts/extract_features.py \
-  --manifest data/trials.csv --config configs/encoders.example.json \
-  --output features/trials.npz --device cuda:0
-
-python scripts/score_trials.py \
-  --manifest data/trials.csv --features features/trials.npz \
-  --config configs/system.json --device cpu \
-  --output outputs/scores.zip
+python scripts/extract_features.py --manifest data/trials.csv
+python scripts/score_trials.py --manifest data/trials.csv
 ```
+
+The feature path follows the manifest name: `data/trials.csv` produces `features/trials.npz`. Scores go to `outputs/scores.zip` by default.
+
+<details>
+<summary>Optional arguments</summary>
+
+- `extract_features.py`
+  - `--output`: feature file, default `features/<manifest name>.npz`.
+  - `--config`: encoder configuration, default `configs/encoders.example.json`.
+  - `--device`: default `cuda:0`.
+  - `--encoders`: encoders to run, default all seven; choose from `peav`, `facenet`, `wespeaker`, `imagebind`, `arcface`, `dinov2` and `whisper13`, or use `cca` for the six encoders of the CCA branches.
+  - `--validate-only`: check the manifest without loading any model.
+- `score_trials.py`
+  - `--features`: feature file, default `features/<manifest name>.npz`.
+  - `--output`: new ZIP file, default `outputs/scores.zip`.
+  - `--config`: system configuration, default `configs/system.json`.
+  - `--device`: default `cpu`.
+  - `--components`: also write the distance of every branch to this new CSV file.
+
+</details>
 
 The output ZIP contains four files in the challenge format, one per subset, with one `trial_id distance` pair per line. A smaller distance means the face and the voice are more likely to belong to the same person.
 
@@ -192,71 +209,80 @@ Retrain the embedding-head branch, then refit the five CCA branches and the INLP
 
 #### 4.2 Training and Fitting
 
-Except for training, the output of each step must be a new file or directory; an existing one causes an error.
+Run all commands from the repository root. Each step reads the default files written by the previous one, which are listed at the end of this section. Except for training, the output of each step must be a new file or directory; an existing one causes an error.
 
 **Step 1: prepare the English training data.**
 
 ```bash
-python scripts/build_media_manifest.py \
-  --rows data_lists/mavceleb_english_training_rows.csv --output data/english198.csv
-
-python scripts/extract_features.py \
-  --manifest data/english198.csv --config configs/encoders.example.json \
-  --output features/english198.npz --device cuda:0
-
-python scripts/prepare_embedding_head_data.py \
-  --rows data/english198.csv --features features/english198.npz \
-  --output features/embedding_head_english198
+python scripts/build_media_manifest.py
+python scripts/extract_features.py --manifest data/english198.csv
+python scripts/prepare_embedding_head_data.py
 ```
 
 **Step 2: prepare the VoxCeleb2 data and extract features.**
 
 ```bash
-python scripts/prepare_vox.py --split train --output data/vox.csv --check-exists
-
-python scripts/extract_features.py --manifest data/vox.csv \
-  --config configs/encoders.example.json \
-  --encoders facenet wespeaker imagebind arcface dinov2 whisper13 \
-  --output features/vox.npz --device cuda:0
+python scripts/prepare_vox.py --check-exists
+python scripts/extract_features.py --manifest data/vox.csv --encoders cca
 ```
+
+`prepare_vox.py` drops one all-zero audio clip by default, leaving 117,193 rows for fitting the five CCA branches. `--check-exists` stops if any listed MP4 file is missing, and `--encoders cca` selects the six encoders used by those branches.
+
+<details>
+<summary>Optional arguments of <code>prepare_vox.py</code></summary>
+
+- `--split`: `train`, `held` or `all`, default `train`.
+- `--output`: new CSV file, default `data/vox.csv`.
+- `--mp4-root`: VoxCeleb2 MP4 directory, default the `vox` entry of `configs/data_roots.example.json`.
+
+</details>
 
 **Step 3: train the embedding-head branch and fit its INLP.**
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 python scripts/train_embedding_head.py \
-  --data features/embedding_head_english198 --output outputs/embedding_head
-python scripts/project_training.py \
-  --checkpoint outputs/embedding_head/epoch0300.pth \
-  --data features/embedding_head_english198 --output features/embedding_head_training_embeddings.npz
-python scripts/fit_gender.py \
-  --training-projections features/embedding_head_training_embeddings.npz \
-  --output outputs/embedding_head/inlp198.npz
+CUDA_VISIBLE_DEVICES=0 python scripts/train_embedding_head.py
+python scripts/project_training.py
+python scripts/fit_gender.py
 ```
 
-Training uses a single CUDA device. If it is interrupted, run it again with the same `--output` to resume; to train a new model, use a different output directory.
+Training uses a single CUDA device. If it is interrupted, run it again to resume; to train a new model, give a different output directory with `--output`.
 
 **Step 4: fit the five CCA branches.**
 
 ```bash
-for branch in facenet_wespeaker imagebind_wespeaker arcface_wespeaker dinov2_imagebind_wespeaker imagebind_whisper13; do
-  python scripts/fit_cca.py --branch "$branch" \
-    --vox-features features/vox.npz --vox-rows data/vox.csv \
-    --training-features features/english198.npz --training-rows data/english198.csv \
-    --output "outputs/cca/${branch}.npz"
-done
+python scripts/fit_cca.py --branch all
 ```
 
+The branches are fitted one after another, and each writes `outputs/cca/<branch>.npz`. To fit a single branch, replace `all` with its name: `facenet_wespeaker`, `imagebind_wespeaker`, `arcface_wespeaker`, `dinov2_imagebind_wespeaker` or `imagebind_whisper13`.
+
+<details>
+<summary>Default files read and written by each step</summary>
+
+| Script | Reads | Writes |
+|---|---|---|
+| `build_media_manifest.py` | `data_lists/mavceleb_english_training_rows.csv` | `data/english198.csv` |
+| `extract_features.py` | `data/english198.csv` | `features/english198.npz` |
+| `prepare_embedding_head_data.py` | `data/english198.csv`, `features/english198.npz` | `features/embedding_head_english198/` |
+| `prepare_vox.py` | `data_lists/vox_selected.csv.gz` | `data/vox.csv` |
+| `extract_features.py` | `data/vox.csv` | `features/vox.npz` |
+| `train_embedding_head.py` | `features/embedding_head_english198/` | `outputs/embedding_head/` |
+| `project_training.py` | `outputs/embedding_head/epoch0300.pth`, `features/embedding_head_english198/` | `features/embedding_head_training_embeddings.npz` |
+| `fit_gender.py` | `features/embedding_head_training_embeddings.npz` | `outputs/embedding_head/inlp198.npz` |
+| `fit_cca.py` | `features/vox.npz`, `data/vox.csv`, `features/english198.npz`, `data/english198.csv` | `outputs/cca/<branch>.npz` |
+
+Every default can be overridden with the explicit path arguments of the script; see `--help`. If an input is missing, the script stops and names the step that creates it.
+
+</details>
+
 #### 4.3 Inference with the Retrained Parameters
+
+If `features/trials.npz` is missing, run the feature extraction command in Section 3.3 first.
 
 The layout of `outputs/` mirrors that of `checkpoints/`. Replacing `checkpoints/` with `outputs/` in `configs/system.json` gives a configuration that uses the retrained parameters:
 
 ```bash
 sed 's#checkpoints/#outputs/#g' configs/system.json > configs/system_retrained.json
-
-python scripts/score_trials.py \
-  --manifest data/trials.csv --features features/trials.npz \
-  --config configs/system_retrained.json --device cpu \
-  --output outputs/scores_new.zip
+python scripts/score_trials.py --manifest data/trials.csv --config configs/system_retrained.json --output outputs/scores_new.zip
 ```
 
 ## Repository Structure
