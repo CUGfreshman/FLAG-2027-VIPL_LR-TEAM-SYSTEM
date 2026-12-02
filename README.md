@@ -7,7 +7,7 @@
 <h1 align="center">Hybrid Alignment of Pretrained Encoders for Face–Voice Association Across Languages and Gender</h1>
 
 <p align="center">
-  System description for the <a href="https://mavceleb.github.io/dataset/competition.html"><strong>FLAG Challenge 2027</strong></a> · <a href="https://2027.ieeeicassp.org/"><strong>IEEE ICASSP 2027</strong></a>
+   <a href="https://mavceleb.github.io/dataset/competition.html"><strong>FLAG Challenge 2027</strong></a> · <a href="https://2027.ieeeicassp.org/"><strong>IEEE ICASSP 2027</strong></a>
 </p>
 
 <p align="center">
