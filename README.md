@@ -82,8 +82,6 @@ One command downloads all encoder weights (about 12 GB) to `weights/` and clones
 python scripts/download_weights.py
 ```
 
-Files that are already downloaded are skipped, and an interrupted download resumes when you run the command again. To download only some of the encoders, use `--only`, for example `--only peav facenet`.
-
 <details>
 <summary>Manual download</summary>
 
@@ -109,8 +107,6 @@ git clone https://github.com/deepinsight/insightface.git external/insightface
 git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521aa5d52
 ```
 
-`configs/encoders.example.json` already points to the locations above and does not need to be modified. The adapters load the sources directly from `external/`; do not install them as Python packages.
-
 </details>
 
 ### 3. Inference with the Released Checkpoints
@@ -133,7 +129,13 @@ Each CCA file already contains the projection of its branch, the centering mean 
 
 </details>
 
-**Trial manifest.** No training data is needed for inference. Create a CSV with the four columns `trial_id,subset,face_path,audio_path`. The `subset` values are `english_no_gender`, `bangla_no_gender`, `english_gender` and `bangla_gender`. Keep the original trial IDs and the row order within each subset, and use absolute media paths. The FLAG 2027 evaluation data, which is provided by the organizers, is available from the official [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset).
+**Trial manifest.** Prepare a CSV in which each row is a face image and a voice clip to compare, with four columns:
+
+- `trial_id`: the ID of the pair.
+- `subset`: the evaluation condition, one of `english_no_gender`, `bangla_no_gender`, `english_gender` and `bangla_gender`.
+- `face_path`, `audio_path`: the paths of the face image and the audio clip; absolute paths are recommended.
+
+Each line of the output file is `trial_id distance`, in the same order as the CSV. The FLAG 2027 evaluation data, which is provided by the organizers, is available from the official [FLAG_2027 repository](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset).
 
 **Run.** Extract the features and then score them:
 
@@ -141,8 +143,6 @@ Each CCA file already contains the projection of its branch, the centering mean 
 python scripts/extract_features.py --manifest data/trials.csv
 python scripts/score_trials.py --manifest data/trials.csv
 ```
-
-The feature path follows the manifest name: `data/trials.csv` produces `features/trials.npz`. Scores go to `outputs/scores.zip` by default.
 
 <details>
 <summary>Optional arguments</summary>
@@ -211,7 +211,7 @@ The training scripts look up the data through `configs/data_roots.example.json`,
 
 </details>
 
-**Training and fitting.** Run all commands from the repository root. Each step reads the default files written by the previous one, which are listed at the end of this section. Except for training, the output of each step must be a new file or directory; an existing one causes an error.
+**Training and fitting.** Run all commands from the repository root. Each step reads the default files written by the previous one. Except for training, the output of each step must be a new file or directory; an existing one causes an error.
 
 **Step 1: prepare the English training data.**
 
@@ -255,26 +255,7 @@ Training uses a single CUDA device. If it is interrupted, run it again to resume
 python scripts/fit_cca.py --branch all
 ```
 
-The branches are fitted one after another, and each writes `outputs/cca/<branch>.npz`. To fit a single branch, replace `all` with its name: `facenet_wespeaker`, `imagebind_wespeaker`, `arcface_wespeaker`, `dinov2_imagebind_wespeaker` or `imagebind_whisper13`.
-
-<details>
-<summary>Default files read and written by each step</summary>
-
-| Script | Reads | Writes |
-|---|---|---|
-| `build_media_manifest.py` | `data_lists/mavceleb_english_training_rows.csv` | `data/english198.csv` |
-| `extract_features.py` | `data/english198.csv` | `features/english198.npz` |
-| `prepare_embedding_head_data.py` | `data/english198.csv`, `features/english198.npz` | `features/embedding_head_english198/` |
-| `prepare_vox.py` | `data_lists/vox_selected.csv.gz` | `data/vox.csv` |
-| `extract_features.py` | `data/vox.csv` | `features/vox.npz` |
-| `train_embedding_head.py` | `features/embedding_head_english198/` | `outputs/embedding_head/` |
-| `project_training.py` | `outputs/embedding_head/epoch0300.pth`, `features/embedding_head_english198/` | `features/embedding_head_training_embeddings.npz` |
-| `fit_gender.py` | `features/embedding_head_training_embeddings.npz` | `outputs/embedding_head/inlp198.npz` |
-| `fit_cca.py` | `features/vox.npz`, `data/vox.csv`, `features/english198.npz`, `data/english198.csv` | `outputs/cca/<branch>.npz` |
-
-Every default can be overridden with the explicit path arguments of the script; see `--help`. If an input is missing, the script stops and names the step that creates it.
-
-</details>
+The branches are fitted one after another, and each writes `outputs/cca/<branch>.npz`.
 
 **Inference with the retrained parameters.** The layout of `outputs/` mirrors that of `checkpoints/`. Replacing `checkpoints/` with `outputs/` in `configs/system.json` gives a configuration that uses the retrained parameters:
 

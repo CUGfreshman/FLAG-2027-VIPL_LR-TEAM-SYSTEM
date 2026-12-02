@@ -82,8 +82,6 @@ HAPE 自身的 7 个参数文件已随仓库提供，位于 `checkpoints/`，可
 python scripts/download_weights.py
 ```
 
-已下载的文件会被跳过，中断后重新运行即可续传。只下载部分编码器时，用 `--only` 指定，例如 `--only peav facenet`。
-
 <details>
 <summary>手动下载</summary>
 
@@ -109,8 +107,6 @@ git clone https://github.com/deepinsight/insightface.git external/insightface
 git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521aa5d52
 ```
 
-`configs/encoders.example.json` 已指向上面的保存位置，不需要修改。适配器直接从 `external/` 加载源码，不要把它们当作 Python 包安装。
-
 </details>
 
 ### 3. 使用检查点推理
@@ -133,7 +129,13 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 
 </details>
 
-**评测配对清单。** 推理不需要训练数据。构建包含 `trial_id,subset,face_path,audio_path` 四列的 CSV。`subset` 取值为 `english_no_gender`、`bangla_no_gender`、`english_gender` 和 `bangla_gender`。保留各子集内的原始配对 ID 和行顺序，媒体路径须为绝对路径。FLAG 2027 的评测数据由组委会提供，可从官方的 [FLAG_2027 仓库](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset) 获取。
+**评测配对清单。** 准备一份 CSV，每行是一对要判断的人脸图像和语音，共四列：
+
+- `trial_id`：这一对的编号。
+- `subset`：所属的评测条件，取 `english_no_gender`、`bangla_no_gender`、`english_gender` 或 `bangla_gender` 之一。
+- `face_path`、`audio_path`：人脸图像和语音文件的路径，建议写绝对路径。
+
+输出文件的每一行是 `trial_id distance`，顺序与 CSV 一致。FLAG 2027 的评测数据由组委会提供，可从官方的 [FLAG_2027 仓库](https://github.com/SwapnilKhandoker101/FLAG_2027#dataset) 获取。
 
 **运行。** 依次提取特征和打分：
 
@@ -141,8 +143,6 @@ git -C external/insightface checkout --detach c6c3af7bd2d0a0bf4b78c78437357f3521
 python scripts/extract_features.py --manifest data/trials.csv
 python scripts/score_trials.py --manifest data/trials.csv
 ```
-
-特征路径随清单文件名变化，例如 `data/trials.csv` 对应 `features/trials.npz`。评分默认写入 `outputs/scores.zip`。
 
 <details>
 <summary>可选参数</summary>
@@ -211,7 +211,7 @@ data/
 
 </details>
 
-**训练与拟合。** 所有命令都在仓库根目录运行。每一步默认读取上一步写出的文件，具体路径列在本节末尾。除训练外，各步的输出必须是新文件或新目录，已存在会报错。
+**训练与拟合。** 所有命令都在仓库根目录运行。每一步默认读取上一步写出的文件。除训练外，各步的输出必须是新文件或新目录，已存在会报错。
 
 **第一步：准备英语训练数据。**
 
@@ -255,26 +255,7 @@ python scripts/fit_gender.py
 python scripts/fit_cca.py --branch all
 ```
 
-五个分支依次拟合，每个分支写出 `outputs/cca/<分支名>.npz`。只拟合一个分支时，把 `all` 换成分支名：`facenet_wespeaker`、`imagebind_wespeaker`、`arcface_wespeaker`、`dinov2_imagebind_wespeaker` 或 `imagebind_whisper13`。
-
-<details>
-<summary>各步默认读写的文件</summary>
-
-| 脚本 | 读取 | 写出 |
-|---|---|---|
-| `build_media_manifest.py` | `data_lists/mavceleb_english_training_rows.csv` | `data/english198.csv` |
-| `extract_features.py` | `data/english198.csv` | `features/english198.npz` |
-| `prepare_embedding_head_data.py` | `data/english198.csv`、`features/english198.npz` | `features/embedding_head_english198/` |
-| `prepare_vox.py` | `data_lists/vox_selected.csv.gz` | `data/vox.csv` |
-| `extract_features.py` | `data/vox.csv` | `features/vox.npz` |
-| `train_embedding_head.py` | `features/embedding_head_english198/` | `outputs/embedding_head/` |
-| `project_training.py` | `outputs/embedding_head/epoch0300.pth`、`features/embedding_head_english198/` | `features/embedding_head_training_embeddings.npz` |
-| `fit_gender.py` | `features/embedding_head_training_embeddings.npz` | `outputs/embedding_head/inlp198.npz` |
-| `fit_cca.py` | `features/vox.npz`、`data/vox.csv`、`features/english198.npz`、`data/english198.csv` | `outputs/cca/<分支名>.npz` |
-
-所有默认值都可以用脚本的显式路径参数覆盖，见 `--help`。输入文件缺失时，脚本会报错并指出应先运行哪一步。
-
-</details>
+五个分支依次拟合，每个分支写出 `outputs/cca/<分支名>.npz`。
 
 **使用重新训练的参数推理。** `outputs/` 的目录结构与 `checkpoints/` 一致。把 `configs/system.json` 里的 `checkpoints/` 换成 `outputs/`，就得到使用重新训练参数的配置：
 
